@@ -1,5 +1,6 @@
 # NEXUS Remote — Windows Desktop Host Agent
 
+[![Release: v1.0.0](https://img.shields.io/badge/Release-v1.0.0-blueviolet.svg)](https://github.com/anuragtiwari48048-cmd/Nexus/releases/tag/v1.0.0)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6.svg)](https://microsoft.com/windows)
 [![Python: 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](https://python.org)
 [![GUI: PySide6](https://img.shields.io/badge/GUI-PySide6%20(Qt%206.6+)-41CD52.svg)](https://qt.io)
@@ -28,7 +29,16 @@
 
 ---
 
-## Architecture & Technology Stack
+## Downloads & Installation
+
+Pre-compiled production binaries for Windows 10/11 (64-bit) are available directly on the [**Latest Release Page**](https://github.com/anuragtiwari48048-cmd/Nexus/releases/tag/v1.0.0):
+
+| Package | File | Description |
+| :--- | :--- | :--- |
+| **Windows Setup Installer** *(Recommended)* | [`NEXUS_Remote_Setup_v1.0.0.exe`](https://github.com/anuragtiwari48048-cmd/Nexus/releases/download/v1.0.0/NEXUS_Remote_Setup_v1.0.0.exe) | Standard Windows installer wizard. Installs app, registers desktop & start menu shortcuts, and provides Windows uninstaller. |
+| **Standalone Portable Binary** | [`NEXUSRemote_Portable.exe`](https://github.com/anuragtiwari48048-cmd/Nexus/releases/download/v1.0.0/NEXUSRemote_Portable.exe) | Single-file portable executable. No installation required; run directly from any folder or USB drive. |
+
+---
 
 * **GUI:** PySide6 (Qt for Python) with custom SaaS dark theme (`#101722`, `#1B2735`, `#38BDF8` accent).
 * **Communication Server:** FastAPI + Uvicorn ASGI server running over local TLS.
