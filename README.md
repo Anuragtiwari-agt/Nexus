@@ -1,0 +1,83 @@
+# NEXUS Remote — Windows Desktop Host Agent
+
+[![Platform: Windows 10 & 11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6.svg)](https://microsoft.com/windows)
+[![Python: 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](https://python.org)
+[![GUI: PySide6](https://img.shields.io/badge/GUI-PySide6%20(Qt%206.6+)-41CD52.svg)](https://qt.io)
+[![API: FastAPI & WebSockets](https://img.shields.io/badge/API-FastAPI%20%7C%20WSS-009688.svg)](https://fastapi.tiangolo.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Tests: 43 Passed](https://img.shields.io/badge/Tests-43%20Passed%20(100%25)-22C55E.svg)](TEST_REPORT.md)
+
+**NEXUS Remote** is a high-performance, modular, and secure Windows desktop host agent engineered to provide authorized mobile devices (specifically the future NEXUS Remote Android application) authenticated remote management, hardware telemetry, and granular control over a Windows PC.
+
+---
+
+## Key Features
+
+* **Real-Time System Telemetry:** Live 1Hz hardware polling for CPU load, RAM utilization, Disk capacity, Network speeds, and system uptime.
+* **Bi-Directional Encrypted Communication:** REST and WebSocket connections enforced over local TLS 1.3 / 1.2 with custom certificate fingerprint verification.
+* **Ephemeral Device Pairing:** 6-digit numeric PIN, short-lived QR code tokens (180s TTL), and desktop visual approval dialogs.
+* **Remote Mouse & Keyboard Input:** Synthetic pointer movement, button clicks, scrolling, text typing, and keyboard shortcuts via Windows native `SendInput` and `mouse_event`.
+* **Desktop Screen Capture:** On-demand frame snapshots with configurable JPEG compression and downscaled resolutions.
+* **Sandboxed File Manager:** Whitelist-enforced directory containment (`os.path.commonpath`) preventing path traversal attacks (`../`), with SHA-256 integrity validation.
+* **Safe Power Management:** Instant workstation lock (`LockWorkStation`), sleep, and 2-step challenge-token confirmation handshakes for destructive shutdowns and restarts.
+* **Application Control:** Active window enumeration, minimize/maximize/close operations, and an approved application launcher.
+* **System Media Transport:** Master audio volume control and media playback toggles (`VK_VOLUME_*`, `VK_MEDIA_*`).
+* **Clipboard Synchronization:** Thread-safe sanitized text synchronization with size caps (64 KB).
+* **Immutable Security & Audit Trail:** SQLite-backed audit log recording all connections, commands, and security alerts, protected by Windows DPAPI.
+* **Emergency Cutoff Switch:** Instant suspension of remote input from the desktop dashboard or system tray.
+
+---
+
+## Architecture & Technology Stack
+
+* **GUI:** PySide6 (Qt for Python) with custom SaaS dark theme (`#101722`, `#1B2735`, `#38BDF8` accent).
+* **Communication Server:** FastAPI + Uvicorn ASGI server running over local TLS.
+* **Discovery:** mDNS / ZeroConf advertising `_nexus-remote._tcp.local.`.
+* **Database:** SQLite 3 (WAL mode) with SQLAlchemy 2.0 ORM.
+* **Credential Protection:** Windows Data Protection API (DPAPI).
+* **Packaging:** PyInstaller standalone compilation & Inno Setup installer.
+
+---
+
+## Quick Start (Running from Source)
+
+### Prerequisites
+* Windows 10 (Build 19041+) or Windows 11 (64-bit)
+* Python 3.12.x installed and added to PATH
+
+### Installation & Execution
+```powershell
+# 1. Clone repository or navigate to project directory
+cd "NEXUS Remote"
+
+# 2. Activate virtual environment
+.\.venv\Scripts\Activate.ps1
+
+# 3. Launch application
+python app\main.py
+```
+
+### Running Automated Tests
+```powershell
+$env:PYTHONPATH = "."
+pytest -v --tb=short
+```
+
+---
+
+## Documentation
+
+* [PROJECT_REQUIREMENTS.md](PROJECT_REQUIREMENTS.md) — Requirement Analysis
+* [TECHNICAL_FEASIBILITY.md](TECHNICAL_FEASIBILITY.md) — Technical Feasibility Matrix
+* [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) — 7-Layer Clean Architecture Model
+* [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — Milestone Breakdown
+* [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — SQLite Schema & SQLAlchemy Models
+* [API_SPECIFICATION.md](API_SPECIFICATION.md) — REST & WebSocket JSON Protocol Spec
+* [SECURITY_DESIGN.md](SECURITY_DESIGN.md) — Threat Model & Defense Mechanisms
+* [TEST_REPORT.md](TEST_REPORT.md) — Automated Test Suite Execution Results
+* [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md) — Installation & Build Instructions
+* [USER_GUIDE.md](USER_GUIDE.md) — User Manual & Pairing Guide
+* [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) — Developer & Android Integration Guide
+* [SECURITY_GUIDE.md](SECURITY_GUIDE.md) — Security Architecture & Hardening Guide
+* [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — Diagnostic & Troubleshooting Reference
+* [RELEASE_NOTES.md](RELEASE_NOTES.md) — Version 1.0.0 Release Notes
