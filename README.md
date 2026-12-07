@@ -32,15 +32,22 @@
 
 ## Downloads & Installation
 
-Pre-compiled production binaries for **Windows 10/11 (64-bit)** and **Android 10+** are available directly on the [**Latest Release Page**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0):
+Pre-compiled binaries for both platforms are available on the [**Latest Release Page (v1.0.0)**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0):
 
-| Package | File | Description |
-| :--- | :--- | :--- |
-| **Windows Setup Installer** *(Recommended)* | [`NEXUS_Remote_Setup_v1.0.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Setup_v1.0.0.exe) | Standard Windows installer wizard. Installs app, registers desktop & start menu shortcuts, and provides Windows uninstaller. |
-| **Standalone Portable Binary** | [`NEXUSRemote_Portable.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUSRemote_Portable.exe) | Single-file portable executable. No installation required; run directly from any folder or USB drive. |
-| **Android Mobile APK** *(Installable)* | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Android 10+ companion APK (debug-signed for direct phone sideload installation). |
-| **Android Release APK** *(Unsigned, R8)* | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | R8-minified Android release binary (requires keystore signing before installation). |
-| **Android App Bundle** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Release Android App Bundle (`bundleRelease`). |
+### Desktop Application (Windows 10 / 11 — 64-bit)
+
+| Status | Package | File | Description |
+| :--- | :--- | :--- | :--- |
+| **`Recommended`** | **Windows Setup Installer (v1.0.0)** | [`NEXUS_Remote_Setup_v1.0.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Setup_v1.0.0.exe) | Latest official Windows installer wizard (`Recommended`). Installs app, creates shortcuts, and registers Windows uninstaller. |
+| `Portable` | **Standalone Portable Binary (v1.0.0)** | [`NEXUSRemote_Portable.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUSRemote_Portable.exe) | Single-file portable executable. No installation required; run directly from any folder or USB drive. |
+
+### Mobile Application (Android 10+ / API 29+)
+
+| Status | Package | File | Description |
+| :--- | :--- | :--- | :--- |
+| **`Recommended`** | **Android Companion APK (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Latest installable Android 10+ APK (`Recommended` for direct phone installation). |
+| `Unsigned Release` | **Android Release APK — R8 Minified (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | R8-minified release binary (requires keystore signing before installation). |
+| `Store Bundle` | **Android App Bundle (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Release Android App Bundle (`bundleRelease`). |
 
 ---
 

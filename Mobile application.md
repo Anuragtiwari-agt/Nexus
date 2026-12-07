@@ -12,11 +12,11 @@ The **NEXUS Remote Mobile Application** is a native Kotlin & Jetpack Compose And
 
 ## Downloads (GitHub Release v1.0.0)
 
-| Artifact | File | Notes |
-| :--- | :--- | :--- |
-| **Android Debug APK** *(Installable on Phones)* | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Signed with Android debug key for direct sideload installation on Android 10+ phones. |
-| **Android Release APK (R8 Minified, Unsigned)** | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | R8-shrunk release binary (requires keystore signing before device installation). |
-| **Android App Bundle** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Play Store / release bundle format. |
+| Status | Artifact | File | Notes |
+| :--- | :--- | :--- | :--- |
+| **`Recommended`** | **Android Companion APK (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Latest installable build (`Recommended` for direct sideload installation on Android 10+ phones). |
+| `Unsigned Release` | **Android Release APK (R8 Minified, v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | R8-shrunk release binary (requires keystore signing before device installation). |
+| `Store Bundle` | **Android App Bundle (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Play Store / release bundle format. |
 
 ---
 
