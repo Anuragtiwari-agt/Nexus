@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NexusRemote" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/nexus_bg</item>
+        <item name="android:statusBarColor">@color/nexus_bg</item>
+        <item name="android:navigationBarColor">@color/nexus_nav</item>
+    </style>
+
+    <color name="nexus_bg">#101722</color>
+    <color name="nexus_nav">#1B2735</color>
+</resources>

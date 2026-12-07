@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NEXUS Remote</string>
+    <string name="session_channel_name">NEXUS Remote Session</string>
+    <string name="session_channel_description">Active connection notification for Windows remote control</string>
+</resources>

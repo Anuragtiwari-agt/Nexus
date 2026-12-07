@@ -29,3 +29,13 @@
 * **Production Packaging:**
   - Standalone executable build configuration via PyInstaller (`nexus_remote.spec`)
   - Windows installer generation via Inno Setup (`installer/nexus_setup.iss`)
+
+### Android Mobile Companion (`mobile/` — Material 3 Expressive)
+* **Native Kotlin & Jetpack Compose Client (Android 10+):** Complete 19-screen companion app with Android 17-inspired Material 3 Expressive dark/light/system themes, Android 12+ Dynamic Color, and 6-tab adaptive `NavigationBar` / `NavigationRail`.
+* **Zero-Trust Pairing & TLS Pinning:** CameraX + ML Kit QR scanner, manual Host/PIN/Token pairing, `NsdManager` LAN discovery (`_nexus-remote._tcp.`), exact SHA-256 certificate pinning (`PinnedFingerprintTrustManager`), Android Keystore + `EncryptedSharedPreferences`, and optional `BiometricPrompt` app unlock.
+* **Remote Controls & Telemetry:** 50 Hz coalesced touchpad, Unicode virtual keyboard, adaptive JPEG WSS screen viewer with zoom/pan and screenshot save, sandboxed file manager with SHA-256 checks, live hardware telemetry & analytics charts, window/app management, media controls, clipboard sync, and 2-step challenge power actions.
+* **Verification:** 13/13 JVM unit, security & `MockWebServer` tests passing + 3/3 Android Emulator Compose UI instrumented tests passing.
+* **Mobile Release Artifacts:**
+  - `NEXUS_Remote_Android_v1.0.0_debug.apk` *(Debug-signed, directly installable on Android 10+ devices)*
+  - `NEXUS_Remote_Android_v1.0.0_release_unsigned.apk` *(R8 minified, unsigned)*
+  - `NEXUS_Remote_Android_v1.0.0.aab` *(Android App Bundle)*

@@ -1,14 +1,15 @@
-# NEXUS Remote — Windows Desktop Host Agent
+# NEXUS Remote — Windows Desktop Host Agent & Android Companion
 
 [![Release: v1.0.0](https://img.shields.io/badge/Release-v1.0.0-blueviolet.svg)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6.svg)](https://microsoft.com/windows)
+[![Platform: Android 10+](https://img.shields.io/badge/Platform-Android%2010%2B-3DDC84.svg)](mobile/)
 [![Python: 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](https://python.org)
-[![GUI: PySide6](https://img.shields.io/badge/GUI-PySide6%20(Qt%206.6+)-41CD52.svg)](https://qt.io)
+[![Kotlin: Jetpack Compose](https://img.shields.io/badge/Android-Jetpack%20Compose-7F52FF.svg)](mobile/)
 [![API: FastAPI & WebSockets](https://img.shields.io/badge/API-FastAPI%20%7C%20WSS-009688.svg)](https://fastapi.tiangolo.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Tests: 43 Passed](https://img.shields.io/badge/Tests-43%20Passed%20(100%25)-22C55E.svg)](TEST_REPORT.md)
+[![Tests: 43 Desktop + 16 Mobile](https://img.shields.io/badge/Tests-43%20Desktop%20%2B%2016%20Mobile-22C55E.svg)](TEST_REPORT.md)
 
-**NEXUS Remote** is a high-performance, modular, and secure Windows desktop host agent engineered to provide authorized mobile devices (specifically the future NEXUS Remote Android application) authenticated remote management, hardware telemetry, and granular control over a Windows PC.
+**NEXUS Remote** is a complete cross-platform remote PC management suite pairing a **Windows Desktop Host Agent** (`app/`) with a native **Android Companion Application** (`mobile/`) over TLS-pinned Wi-Fi LAN connections.
 
 ---
 
@@ -31,26 +32,30 @@
 
 ## Downloads & Installation
 
-Pre-compiled production binaries for Windows 10/11 (64-bit) are available directly on the [**Latest Release Page**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0):
+Pre-compiled production binaries for **Windows 10/11 (64-bit)** and **Android 10+** are available directly on the [**Latest Release Page**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0):
 
 | Package | File | Description |
 | :--- | :--- | :--- |
 | **Windows Setup Installer** *(Recommended)* | [`NEXUS_Remote_Setup_v1.0.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Setup_v1.0.0.exe) | Standard Windows installer wizard. Installs app, registers desktop & start menu shortcuts, and provides Windows uninstaller. |
 | **Standalone Portable Binary** | [`NEXUSRemote_Portable.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUSRemote_Portable.exe) | Single-file portable executable. No installation required; run directly from any folder or USB drive. |
+| **Android Mobile APK** *(Installable)* | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Android 10+ companion APK (debug-signed for direct phone sideload installation). |
+| **Android Release APK** *(Unsigned, R8)* | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | R8-minified Android release binary (requires keystore signing before installation). |
+| **Android App Bundle** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Release Android App Bundle (`bundleRelease`). |
 
 ---
 
 ## Repository Structure
 
-This repository houses the completed Windows Desktop Host Agent and reserves dedicated space for the upcoming Mobile Companion Application:
+This repository houses both the Windows Desktop Host Agent (`app/`) and the Android Companion Application (`mobile/`):
 
 ```text
 Nexus/
 ├── app/                         # Windows Desktop Host Agent (PySide6 + FastAPI + Win32)
-├── tests/                       # Automated unit, integration, security, and UI test suite
+├── tests/                       # Automated desktop unit, integration, security, and UI test suite
 ├── installer/                   # Inno Setup 6 Windows installer script (nexus_setup.iss)
 ├── scripts/                     # Automated Windows build & packaging scripts
-├── mobile/                      # Reserved workspace for Phase 2 Mobile Client (Android / Flutter)
+├── mobile/                      # Android Companion Application (Kotlin + Jetpack Compose + Hilt)
+├── Mobile application.md        # Mobile application overview, download links, and doc index
 ├── nexus_remote.spec            # PyInstaller folder build spec
 ├── nexus_remote_onefile.spec    # PyInstaller single-file portable build spec
 └── *.md                         # Architecture, API, Database, Security & User Documentation
@@ -111,3 +116,5 @@ pytest -v --tb=short
 * [SECURITY_GUIDE.md](SECURITY_GUIDE.md) — Security Architecture & Hardening Guide
 * [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — Diagnostic & Troubleshooting Reference
 * [RELEASE_NOTES.md](RELEASE_NOTES.md) — Version 1.0.0 Release Notes
+* [Mobile application.md](Mobile%20application.md) — Android Companion Overview, Builds & Links
+* [mobile/README.md](mobile/README.md) — Android Project Source & Build Guide
