@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -14,8 +16,8 @@ android {
         applicationId = "com.nexusremote"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0-beta.1"
+        versionCode = 3
+        versionName = "1.1.0"
         base.archivesName.set("NEXUS_Remote_Android_v${versionName}")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -36,16 +38,33 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Uses debug keystore fallback ONLY when release signing env vars are absent for local unsigned verification.
-            // Production releases must supply NEXUS_KEYSTORE_PATH / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD.
+            // Uses NEXUS_KEYSTORE_* env vars, then local ~/.nexus_remote/nexus_release.jks,
+            // and falls back to the Android debug keystore so APKs are never unsigned/uninstallable.
             val ksPath = System.getenv("NEXUS_KEYSTORE_PATH")
+            val localDir = file("${System.getProperty("user.home")}/.nexus_remote")
+            val localJks = file("$localDir/nexus_release.jks")
+            val localPropsFile = file("$localDir/keystore.properties")
             if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
                 signingConfig = signingConfigs.create("release") {
                     storeFile = file(ksPath)
                     storePassword = System.getenv("NEXUS_KEYSTORE_PASSWORD") ?: ""
-                    keyAlias = System.getenv("NEXUS_KEY_ALIAS") ?: ""
+                    keyAlias = System.getenv("NEXUS_KEYSTORE_ALIAS")
+                        ?: System.getenv("NEXUS_KEY_ALIAS")
+                        ?: ""
                     keyPassword = System.getenv("NEXUS_KEY_PASSWORD") ?: ""
                 }
+            } else if (localJks.exists() && localPropsFile.exists()) {
+                val ksProps = Properties().apply {
+                    localPropsFile.inputStream().use { load(it) }
+                }
+                signingConfig = signingConfigs.create("release") {
+                    storeFile = localJks
+                    storePassword = ksProps.getProperty("storePassword", "")
+                    keyAlias = ksProps.getProperty("keyAlias", "")
+                    keyPassword = ksProps.getProperty("keyPassword", "")
+                }
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }

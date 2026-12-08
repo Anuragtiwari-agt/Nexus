@@ -1,26 +1,20 @@
 # NEXUS Remote — Android Mobile Application
 
-[![Release: v1.0.0 (Stable)](https://img.shields.io/badge/Release-v1.0.0%20Stable-blueviolet.svg)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0)
-[![Beta: v1.1.0-beta.1](https://img.shields.io/badge/Beta-v1.1.0--beta.1-orange.svg)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.1.0-beta.1)
+[![Release: v1.1.0 (Stable)](https://img.shields.io/badge/Release-v1.1.0%20Stable-blueviolet.svg)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.1.0)
 [![Platform: Android 10+](https://img.shields.io/badge/Platform-Android%2010%2B%20(API%2029%2B)-3DDC84.svg)](mobile/)
 [![Kotlin: 2.2.10](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF.svg)](https://kotlinlang.org)
 [![UI: Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20M3%20Expressive-4285F4.svg)](mobile/documentation/DESIGN_REVIEW.md)
-[![Tests: 14 Unit + 3 UI](https://img.shields.io/badge/Tests-14%20Unit%20%2B%203%20UI-22C55E.svg)](mobile/documentation/MOBILE_TEST_REPORT.md)
+[![Tests: 14 Unit Passed](https://img.shields.io/badge/Tests-14%20Unit%20Passed-22C55E.svg)](mobile/documentation/MOBILE_TEST_REPORT.md)
 
 The **NEXUS Remote Mobile Application** is a native Kotlin & Jetpack Compose Android controller inside [`mobile/`](mobile/) built to securely pair with and control the **NEXUS Remote Windows Desktop Host Agent** (`app/`).
 
 ---
 
-## Downloads (GitHub Releases)
+## Downloads (GitHub Release v1.1.0)
 
 | Status | Artifact | File | Notes |
 | :--- | :--- | :--- | :--- |
-| **`Recommended` (Stable)** | **Android Companion APK (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Stable installable build (`Recommended` for direct sideload installation on Android 10+ phones). |
-| `Beta` (Testing) | **Android Companion APK (v1.1.0-beta.1)** | [`NEXUS_Remote_Android_v1.1.0-beta.1-debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Android_v1.1.0-beta.1-debug.apk) | Beta testing APK with 1-tap mDNS host selection, PIN-only pairing, auto TLS probe, and DHCP IP auto-refresh. |
-| `Beta` (Unsigned Release) | **Android Release APK (R8, v1.1.0-beta.1)** | [`NEXUS_Remote_Android_v1.1.0-beta.1-release-unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Android_v1.1.0-beta.1-release-unsigned.apk) | R8-shrunk unsigned beta binary (requires keystore signing before device installation). |
-| `Beta` (Store Bundle) | **Android App Bundle (v1.1.0-beta.1)** | [`NEXUS_Remote_Android_v1.1.0-beta.1-release.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Android_v1.1.0-beta.1-release.aab) | Beta release Android App Bundle (`bundleRelease`). |
-| `Unsigned Release` (Stable) | **Android Release APK (R8, v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | Stable R8-shrunk unsigned release binary. |
-| `Store Bundle` (Stable) | **Android App Bundle (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Stable release bundle format. |
+| **`Recommended`** | **Android Companion APK (v1.1.0)** | [`NEXUS_Remote_Android_v1.1.0.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Android_v1.1.0.apk) | Signed R8-minified APK (`versionCode 3`, directly installable on Android 10+ phones). |
 
 ---
 

@@ -37,11 +37,9 @@ Modern Jetpack Compose remote computer controller for the **NEXUS Remote Windows
 ```powershell
 # From mobile/
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat testDebugUnitTest            # 13 JVM unit/security/integration tests
-.\gradlew.bat connectedDebugAndroidTest    # 3 Compose UI instrumented tests (requires emulator/device)
-.\gradlew.bat assembleDebug
-.\gradlew.bat assembleRelease
-.\gradlew.bat bundleRelease
+.\gradlew.bat testDebugUnitTest            # 14 JVM unit/security/integration tests
+.\gradlew.bat connectedDebugAndroidTest    # Compose UI instrumented tests (requires emulator/device)
+.\gradlew.bat assembleRelease              # Builds signed R8-minified NEXUS_Remote_Android_v1.1.0-release.apk
 ```
 
 ## Documentation Index

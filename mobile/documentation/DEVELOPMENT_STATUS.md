@@ -1,7 +1,7 @@
 # NEXUS Remote Android — Development Status
 **Document:** `mobile/documentation/DEVELOPMENT_STATUS.md`  
-**Last Updated:** 2026-12-07  
-**Current Phase:** Beta Testing (`1.1.0-beta.1` — Desktop & Mobile Connection Hardening)
+**Last Updated:** 2026-12-08  
+**Current Phase:** Stable Release `v1.1.0` Ready (`NEXUS_Remote_Desktop_Setup_v1.1.0.exe` + signed `NEXUS_Remote_Android_v1.1.0.apk`, `.aab` omitted)
 
 ---
 
@@ -26,12 +26,12 @@
 - [x] **M8:** `ConnectedDevicesScreen`, `PermissionsScreen`, `ActivityHistoryScreen`, `BiometricPrompt` app unlock gate, `SettingsScreen`, `AboutScreen`.
 - [x] **M9:** Security/Unit/UI tests executed (`MOBILE_TEST_REPORT.md`), Release R8 APK, Debug APK, and AAB built, complete documentation published (`mobile/documentation/`).
 - [x] **M10:** Android 17 / Material 3 Expressive UI/UX Redesign (`DESIGN_REVIEW.md`) — Dark/Light/System + Android 12+ Dynamic Color + Accent presets, tabular typography, reusable expressive components (`NexusComponents.kt`, `NavigationComponents.kt`), 6-tab adaptive `NavigationBar`/`NavigationRail`, redesigned Dashboard/Touchpad/Keyboard/Mirror/Files/Devices/Analytics/Settings screens, verified on emulator + updated APKs/AAB.
-- [x] **M11 (`1.1.0-beta.1`):** Simplified connection establishment & Beta packaging (uncommitted locally for device testing) — Qt main-thread `Signal` marshaling for pairing approval, PIN-only pairing + brute-force lockout, improved multi-adapter LAN IP detection, stale WebSocket duplicate-device cleanup, 1-tap mDNS PC selection + auto TLS fingerprint probe on Android, and automatic DHCP IP re-discovery on reconnect.
+- [x] **M11 (`1.1.0` Stable):** Connection establishment hardening, release APK signing (`APK Signature Scheme v2` via RSA-2048 keystore), Windows PE version metadata (`VSVersionInfo`), Qt main-thread `Signal` marshaling for pairing approval, PIN-only pairing + brute-force lockout, improved multi-adapter LAN IP detection, stale WebSocket duplicate-device cleanup, 1-tap mDNS PC selection + auto TLS fingerprint probe on Android, automatic DHCP IP re-discovery on reconnect, and `.aab` omitted.
 
 ---
 
 ## 3. Deferred / Phase B Dependencies (Requires Desktop Host Extensions)
 1. **WebRTC Video Streaming (`WebRtcTransport`):** Awaits Desktop Phase B `aiortc` / SDP/ICE signaling handlers (`screen.capture_frame` JPEG streaming is active in v1.0.0).
 2. **Remote Internet Access (`RemoteInternetSignaling`):** Awaits cloud signaling relay and STUN/TURN infrastructure.
-3. **Host Audit Log Sync & Power Log Off:** Awaits `audit.list` and `power.logoff` RPC additions on Windows Host Agent v1.1.
-4. **PIN-Only Manual Lookup:** Desktop `/api/v1/pairing/request` currently requires both `token` and `pin`.
+3. **Host Audit Log Sync & Power Log Off:** Awaits `audit.list` and `power.logoff` RPC additions on Windows Host Agent.
+*(Resolved in v1.1.0: PIN-only manual lookup on `/api/v1/pairing/request` now works cleanly without requiring a manual token.)*
