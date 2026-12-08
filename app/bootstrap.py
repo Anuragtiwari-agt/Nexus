@@ -2,6 +2,7 @@
 
 import logging
 import os
+import sys
 from pathlib import Path
 
 from app.core.command_dispatcher import command_dispatcher
@@ -131,11 +132,22 @@ def seed_default_permitted_directories() -> None:
 
 def bootstrap_application() -> None:
     """Complete application bootstrap routine."""
+    from app.config import settings
+    from app.modules.system_monitor import system_monitor_service
+
+    log_path = settings.logs_dir / "nexus_agent.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    handlers = [logging.FileHandler(log_path, encoding="utf-8")]
+    if sys.stdout is not None:
+        handlers.append(logging.StreamHandler(sys.stdout))
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=handlers,
+        force=True,
     )
-    logger.info("Bootstrapping NEXUS Remote Host Agent...")
+    logger.info("Bootstrapping NEXUS Remote Host Agent v%s...", settings.version)
 
     # 1. Database tables
     db_manager.create_all_tables()
@@ -152,7 +164,13 @@ def bootstrap_application() -> None:
         dev_repo = DeviceRepository(session)
         app_state.update_paired_count(len(dev_repo.list_all()))
 
-    # 5. Register all RPC command handlers
+    # 5. Populate initial telemetry snapshot immediately for UI display
+    try:
+        system_monitor_service.get_metrics_snapshot()
+    except Exception as e:
+        logger.warning("Initial telemetry snapshot failed: %s", e)
+
+    # 6. Register all RPC command handlers
     register_all_command_handlers()
 
     logger.info("NEXUS Remote Bootstrap completed.")

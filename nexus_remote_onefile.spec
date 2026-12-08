@@ -67,7 +67,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='NEXUS_Remote_Desktop_Portable_v1.1.0',
+    name='NEXUS_Remote_Desktop_Portable_v1.1.1',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

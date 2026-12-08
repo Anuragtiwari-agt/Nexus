@@ -83,3 +83,28 @@ async def test_pin_only_pairing_request_flow():
         assert status_resp.status_code == 200
         assert status_resp.json()["status"] == "approved"
         assert "device_secret" in status_resp.json()["data"]
+
+
+def test_uvicorn_config_and_stream_guard_in_windowed_mode():
+    """Regression test: Uvicorn with log_config=None must not fail when sys.stdout/stderr are None."""
+    import sys
+    import uvicorn
+    from app.main import _ensure_std_streams
+
+    orig_out, orig_err = sys.stdout, sys.stderr
+    try:
+        sys.stdout = None
+        sys.stderr = None
+        cfg = uvicorn.Config(app=create_app(), host="127.0.0.1", port=8443, log_config=None)
+        cfg.configure_logging()
+
+        _ensure_std_streams()
+        assert sys.stdout is not None
+        assert sys.stderr is not None
+    finally:
+        if sys.stdout is not orig_out and sys.stdout is not None:
+            sys.stdout.close()
+        if sys.stderr is not orig_err and sys.stderr is not sys.stdout and sys.stderr is not None:
+            sys.stderr.close()
+        sys.stdout = orig_out
+        sys.stderr = orig_err

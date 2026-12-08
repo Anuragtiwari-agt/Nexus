@@ -65,7 +65,7 @@
       <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
     </circle>
     <text x="29" y="-9" fill="#A1ADC0" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.8">
-      v1.1.0 STABLE • DIRECT WI-FI LAN
+      v1.1.1 STABLE • DIRECT WI-FI LAN
     </text>
 
     <text x="0" y="42" fill="#F5F7FF" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="1.5">

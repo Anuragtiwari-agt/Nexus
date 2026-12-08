@@ -4,14 +4,14 @@
 
 <br/><br/>
 
-[![Latest Stable: v1.1.0](https://img.shields.io/badge/Latest%20Release-v1.1.0%20Stable-35C5F4?style=for-the-badge&logo=github)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.1.0)
-[![Desktop: Windows 10 & 11](https://img.shields.io/badge/Desktop-Windows%2010%20%26%2011-0078D6?style=for-the-badge&logo=windows)](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Desktop_Setup_v1.1.0.exe)
-[![Mobile: Android 10+](https://img.shields.io/badge/Mobile-Android%2010%2B-4ED7A0?style=for-the-badge&logo=android)](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Android_v1.1.0.apk)
+[![Latest Stable: v1.1.1](https://img.shields.io/badge/Latest%20Release-v1.1.1%20Stable-35C5F4?style=for-the-badge&logo=github)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.1.1)
+[![Desktop: Windows 10 & 11](https://img.shields.io/badge/Desktop-Windows%2010%20%26%2011-0078D6?style=for-the-badge&logo=windows)](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.1/NEXUS_Remote_Desktop_Setup_v1.1.1.exe)
+[![Mobile: Android 10+](https://img.shields.io/badge/Mobile-Android%2010%2B-4ED7A0?style=for-the-badge&logo=android)](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.1/NEXUS_Remote_Android_v1.1.0.apk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B69CFF?style=for-the-badge)](LICENSE)
 
 <br/>
 
-[![Desktop Tests: 45 Passed](https://img.shields.io/badge/Desktop%20Tests-45%20Passed-22C55E?style=flat-square&logo=pytest)](TEST_REPORT.md)
+[![Desktop Tests: 46 Passed](https://img.shields.io/badge/Desktop%20Tests-46%20Passed-22C55E?style=flat-square&logo=pytest)](TEST_REPORT.md)
 [![Mobile Tests: 14 Unit Passed](https://img.shields.io/badge/Mobile%20Tests-14%20Unit%20Passed-22C55E?style=flat-square&logo=kotlin)](mobile/documentation/MOBILE_TEST_REPORT.md)
 [![Protocol: v1.0 Direct LAN](https://img.shields.io/badge/Protocol-v1.0%20Direct%20LAN-35C5F4?style=flat-square)](API_SPECIFICATION.md)
 [![Security: TLS 1.3 + SHA--256 Pin](https://img.shields.io/badge/Security-TLS%201.3%20%2B%20Pinning-4ED7A0?style=flat-square)](SECURITY_DESIGN.md)
@@ -26,26 +26,28 @@
 
 ## 📦 Downloads & Releases
 
-<img src=".github/assets/nexus-releases-banner.svg" alt="Official Releases v1.1.0 Stable" width="100%" />
+<img src=".github/assets/nexus-releases-banner.svg" alt="Official Releases v1.1.1 Stable" width="100%" />
 
-> Browse all published builds on the [**GitHub Releases Page**](https://github.com/Anuragtiwari-agt/Nexus/releases). Integrity checksums for `v1.1.0`: [`SHA256SUMS.txt`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/SHA256SUMS.txt).
+> Browse all published builds on the [**GitHub Releases Page**](https://github.com/Anuragtiwari-agt/Nexus/releases). Integrity checksums for `v1.1.1`: [`SHA256SUMS.txt`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.1/SHA256SUMS.txt).
 
 ### 💻 Desktop Application (Windows 10 / 11 — 64-bit)
 
 | Version | Status | Package | Download | Notes |
 | :---: | :---: | :--- | :--- | :--- |
-| **`v1.1.0`** | **`Latest • Recommended`** | **Windows Setup Installer** | [`NEXUS_Remote_Desktop_Setup_v1.1.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Desktop_Setup_v1.1.0.exe) | Installs `NEXUS Remote Desktop`, Start Menu & Desktop shortcuts, optional autostart, and uninstaller. *(52.0 MB)* |
-| **`v1.1.0`** | `Latest • Portable` | **Portable Executable** | [`NEXUS_Remote_Desktop_Portable_v1.1.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Desktop_Portable_v1.1.0.exe) | Single-file standalone `.exe` — run directly from any folder or USB drive with zero setup. *(71.5 MB)* |
+| **`v1.1.1`** | **`Latest • Recommended`** | **Windows Setup Installer** | [`NEXUS_Remote_Desktop_Setup_v1.1.1.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.1/NEXUS_Remote_Desktop_Setup_v1.1.1.exe) | Fixes frozen windowed server startup (`uvicorn` logging/streams on port `8443`), enables live 1Hz telemetry, and displays LAN IP. *(52.0 MB)* |
+| **`v1.1.1`** | `Latest • Portable` | **Portable Executable** | [`NEXUS_Remote_Desktop_Portable_v1.1.1.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.1/NEXUS_Remote_Desktop_Portable_v1.1.1.exe) | Single-file standalone `.exe` — run directly from any folder or USB drive with zero setup. *(71.5 MB)* |
 
 <details>
 <summary>Previous Desktop Releases & SmartScreen Verification Tip</summary>
 
 | Version | Status | File | Notes |
 | :---: | :---: | :--- | :--- |
+| `v1.1.0` | `Previous` | [`NEXUS_Remote_Desktop_Setup_v1.1.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Desktop_Setup_v1.1.0.exe) | Previous Windows installer (`v1.1.0`). |
+| `v1.1.0` | `Previous` | [`NEXUS_Remote_Desktop_Portable_v1.1.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Desktop_Portable_v1.1.0.exe) | Previous portable executable (`v1.1.0`). |
 | `v1.0.0` | `Previous` | [`NEXUS_Remote_Setup_v1.0.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Setup_v1.0.0.exe) | Initial Windows installer release. |
 | `v1.0.0` | `Previous` | [`NEXUSRemote_Portable.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUSRemote_Portable.exe) | Initial portable Windows binary. |
 
-> **SmartScreen Notice:** Because this open-source build is not signed with a paid commercial Authenticode CA certificate, Windows may show `"Windows protected your PC"` on first run. Verify the download against [`SHA256SUMS.txt`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/SHA256SUMS.txt) (`Get-FileHash`) and click **More info → Run anyway**.
+> **SmartScreen Notice:** Because this open-source build is not signed with a paid commercial Authenticode CA certificate, Windows may show `"Windows protected your PC"` on first run. Verify the download against [`SHA256SUMS.txt`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.1/SHA256SUMS.txt) (`Get-FileHash`) and click **More info → Run anyway**.
 
 </details>
 
@@ -55,7 +57,7 @@
 
 | Version | Status | Package | Download | Notes |
 | :---: | :---: | :--- | :--- | :--- |
-| **`v1.1.0`** | **`Latest • Recommended`** | **Android Companion APK** | [`NEXUS_Remote_Android_v1.1.0.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0/NEXUS_Remote_Android_v1.1.0.apk) | Signed R8-minified APK (`versionCode 3`, APK Signature Scheme v2). Directly installable on Android 10+ phones. *(71.0 MB)* |
+| **`v1.1.0`** | **`Latest • Recommended`** | **Android Companion APK** | [`NEXUS_Remote_Android_v1.1.0.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.1/NEXUS_Remote_Android_v1.1.0.apk) | Signed R8-minified APK (`versionCode 3`, APK Signature Scheme v2). Directly installable on Android 10+ phones. *(71.0 MB)* |
 
 <details>
 <summary>Previous Mobile Releases</summary>
@@ -123,7 +125,7 @@
 .\.venv\Scripts\Activate.ps1
 python app\main.py
 
-# Run all 45 desktop automated tests
+# Run all 46 desktop automated tests
 $env:PYTHONPATH = "."
 pytest -v --tb=short
 
@@ -157,7 +159,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 Nexus/
 ├── .github/assets/              # Custom animated SVG banners & architecture diagrams
 ├── app/                         # Windows Desktop Host Agent (PySide6 + FastAPI + Win32)
-├── tests/                       # 45 automated unit, integration, security & UI tests
+├── tests/                       # 46 automated unit, integration, security & UI tests
 ├── installer/                   # Inno Setup 6 script & Windows PE version metadata
 ├── scripts/                     # Automated Windows test + build + packaging script
 ├── mobile/                      # Android Companion App (Kotlin + Jetpack Compose + Hilt)

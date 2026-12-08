@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import logging
+import os
 import sys
 from PySide6.QtWidgets import QApplication
 
@@ -16,6 +17,25 @@ from app.ui.tray_manager import SystemTrayManager
 logger = logging.getLogger("NEXUSRemote")
 
 
+def _ensure_std_streams() -> None:
+    """In PyInstaller windowed builds (console=False), sys.stdout/stderr are None.
+
+    Redirect None streams to a log file (or os.devnull) so uvicorn/logging never crash
+    calling .isatty() or writing output.
+    """
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        log_file = settings.logs_dir / "nexus_stdout.log"
+        stream = open(log_file, "a", encoding="utf-8", buffering=1)
+    except Exception:
+        stream = open(os.devnull, "w", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = stream
+    if sys.stderr is None:
+        sys.stderr = stream
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="NEXUS Remote - Windows Desktop Host Agent")
     parser.add_argument("--minimized", action="store_true", help="Start minimized to the system tray")
@@ -25,6 +45,7 @@ def parse_args():
 
 
 def main():
+    _ensure_std_streams()
     args = parse_args()
 
     # 1. Bootstrap Database, Settings, Certs, and RPC Handlers

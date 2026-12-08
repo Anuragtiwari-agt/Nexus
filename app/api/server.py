@@ -30,13 +30,24 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initializes database tables, certificates, and background services on server startup."""
+    from app.modules.system_monitor import system_monitor_service
+
     logger.info("Initializing NEXUS Remote API Server...")
     db_manager.create_all_tables()
     cert_path, key_path, fingerprint = tls_manager.get_or_create_certificate()
     app_state.set_server_running(True, host=settings.host, port=settings.port, fingerprint=fingerprint)
-    yield
-    logger.info("Shutting down NEXUS Remote API Server...")
-    app_state.set_server_running(False)
+    telemetry_task = asyncio.create_task(system_monitor_service.start_telemetry_loop())
+    try:
+        yield
+    finally:
+        logger.info("Shutting down NEXUS Remote API Server...")
+        system_monitor_service.stop_telemetry_loop()
+        telemetry_task.cancel()
+        try:
+            await telemetry_task
+        except asyncio.CancelledError:
+            pass
+        app_state.set_server_running(False)
 
 
 def create_app() -> FastAPI:
@@ -187,24 +198,36 @@ class ServerRunner:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
 
-        ssl_cert = str(settings.tls_cert_path) if self.enable_tls else None
-        ssl_key = str(settings.tls_key_path) if self.enable_tls else None
+        try:
+            ssl_cert = str(settings.tls_cert_path) if self.enable_tls else None
+            ssl_key = str(settings.tls_key_path) if self.enable_tls else None
 
-        if self.enable_tls:
-            tls_manager.get_or_create_certificate()
+            if self.enable_tls:
+                tls_manager.get_or_create_certificate()
 
-        config = uvicorn.Config(
-            app=self.app,
-            host=self.host,
-            port=self.port,
-            log_level=settings.log_level.lower(),
-            ssl_certfile=ssl_cert,
-            ssl_keyfile=ssl_key,
-            loop="asyncio",
-            lifespan="on",
-        )
-        self.server = uvicorn.Server(config)
-        loop.run_until_complete(self.server.serve())
+            # Use log_config=None so Uvicorn never invokes DefaultFormatter.isatty()
+            # when running under PyInstaller windowed mode (console=False, stdout=None).
+            config = uvicorn.Config(
+                app=self.app,
+                host=self.host,
+                port=self.port,
+                log_config=None,
+                log_level=settings.log_level.lower(),
+                ssl_certfile=ssl_cert,
+                ssl_keyfile=ssl_key,
+                loop="asyncio",
+                lifespan="on",
+            )
+            self.server = uvicorn.Server(config)
+            loop.run_until_complete(self.server.serve())
+        except Exception as e:
+            logger.exception("API Server failed to start or crashed: %s", e)
+            app_state.set_server_running(False)
+        finally:
+            try:
+                loop.close()
+            except Exception:
+                pass
 
     def stop(self) -> None:
         """Stops the server gracefully."""

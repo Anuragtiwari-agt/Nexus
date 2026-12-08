@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.core.application_state import app_state
+from app.security.pairing import get_local_lan_ip
 from app.ui.widgets import StatCard, StatusPill
 
 
@@ -137,8 +138,11 @@ class DashboardView(QWidget):
         data = app_state.get_telemetry_dict()
 
         # Update Banner
+        lan_ip = get_local_lan_ip()
+        host_name = data["computer_name"] or "Localhost"
+        os_ver = data["os_version"] or "Windows"
         self.host_info_label.setText(
-            f"Host: {data['computer_name']}  |  {data['os_version']}  |  Port: {app_state.server_port}"
+            f"Host: {host_name} ({lan_ip}:{app_state.server_port})  |  {os_ver}"
         )
         if app_state.tls_fingerprint:
             self.fingerprint_label.setText(f"SHA256: {app_state.tls_fingerprint[:23]}...")

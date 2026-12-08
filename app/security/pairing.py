@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
 from app.config import settings
+from app.core.application_state import app_state
 from app.database.database import db_manager
 from app.database.models import PairingToken
 from app.database.repositories.device_repo import DeviceRepository
@@ -278,6 +279,8 @@ class PairingService:
                 auth_token_hash=secret_hash,
                 permissions_json=json.dumps(perms),
             )
+            session.flush()
+            app_state.update_paired_count(len(repo.list_all()))
 
         req["status"] = "approved"
         req["device_secret"] = device_secret
