@@ -91,10 +91,25 @@
 ## 📣 Sample Advertisement & Promo Kit
 
 <div align="center">
+  <a href=".github/assets/nexus-remote-promo.mp4">
+    <img src=".github/assets/nexus-remote-promo-preview.gif" alt="NEXUS Remote v1.1.0 Sample Advertisement Video Preview" width="100%" />
+  </a>
+  <br/>
+  <sub><strong>▶ <a href=".github/assets/nexus-remote-promo.mp4">Watch / Download Full 720p HD Promo Video (MP4 • 15.5s • 1.07 MB)</a></strong></sub>
+</div>
+
+<br/>
+
+<details>
+<summary>View Animated Promo Poster & Copy-Ready Social Launch Kit</summary>
+
+<div align="center">
   <img src=".github/assets/nexus-ad-poster.svg" alt="NEXUS Remote Promotional Showcase Poster" width="100%" />
 </div>
 
 > Need ready-to-share launch posts for LinkedIn, X/Twitter, Reddit, Discord, or a 30-second demo video? See [**ADVERTISEMENT.md**](ADVERTISEMENT.md) for the full copy-ready **Sample Advertisement & Launch Promo Kit**.
+
+</details>
 
 ---
 

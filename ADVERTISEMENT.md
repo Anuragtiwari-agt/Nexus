@@ -4,6 +4,18 @@ Ready-to-use promotional posters, social posts, and demo scripts for sharing **N
 
 ---
 
+## 🎬 Sample Advertisement Video (`720p HD • 15.5s`)
+
+<div align="center">
+  <a href=".github/assets/nexus-remote-promo.mp4">
+    <img src=".github/assets/nexus-remote-promo-preview.gif" alt="NEXUS Remote v1.1.0 Promotional Video" width="100%" />
+  </a>
+  <br/>
+  <strong>▶ <a href=".github/assets/nexus-remote-promo.mp4">Download / Play HD Promo Video (`nexus-remote-promo.mp4`, 1280×720, 30 fps)</a></strong>
+</div>
+
+---
+
 ## 🎨 Animated Promotional Poster
 
 <div align="center">
