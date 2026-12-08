@@ -1,5 +1,17 @@
 # NEXUS Remote Android — Release Notes
 
+## Version 1.1.0-beta.1 (Beta Pre-release — December 2026)
+
+### Connection Establishment & Naming Updates
+- **1-Tap LAN Discovery & 6-Digit PIN Pairing:** **LAN / PIN** tab shows live mDNS hosts on Wi-Fi, automatically probes TLS SHA-256 fingerprints when pairing by IP + PIN, and removes mandatory manual token entry.
+- **Automatic DHCP Re-Discovery:** Reconnecting to a saved workstation automatically refreshes its IP/port via live mDNS when its pinned TLS SHA-256 fingerprint matches, surfacing clear error banners on failure.
+- **Standardized Beta Packaging (`versionCode 2`, `1.1.0-beta.1`):**
+  - `NEXUS_Remote_Android_v1.1.0-beta.1-debug.apk` — Direct phone installable beta APK (`143,143,573` bytes)
+  - `NEXUS_Remote_Android_v1.1.0-beta.1-release-unsigned.apk` — R8-minified unsigned beta APK (`70,984,787` bytes)
+  - `NEXUS_Remote_Android_v1.1.0-beta.1-release.aab` — Beta Android App Bundle (`37,629,083` bytes)
+
+---
+
 ## Version 1.0.0 (Initial Android Release — December 2026)
 
 ### Highlights

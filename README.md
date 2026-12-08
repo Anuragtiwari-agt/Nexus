@@ -1,13 +1,14 @@
 # NEXUS Remote — Windows Desktop Host Agent & Android Companion
 
-[![Release: v1.0.0](https://img.shields.io/badge/Release-v1.0.0-blueviolet.svg)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0)
+[![Release: v1.0.0 (Stable)](https://img.shields.io/badge/Release-v1.0.0%20Stable-blueviolet.svg)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0)
+[![Beta: v1.1.0-beta.1](https://img.shields.io/badge/Beta-v1.1.0--beta.1-orange.svg)](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.1.0-beta.1)
 [![Platform: Windows 10 & 11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6.svg)](https://microsoft.com/windows)
 [![Platform: Android 10+](https://img.shields.io/badge/Platform-Android%2010%2B-3DDC84.svg)](mobile/)
 [![Python: 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](https://python.org)
 [![Kotlin: Jetpack Compose](https://img.shields.io/badge/Android-Jetpack%20Compose-7F52FF.svg)](mobile/)
 [![API: FastAPI & WebSockets](https://img.shields.io/badge/API-FastAPI%20%7C%20WSS-009688.svg)](https://fastapi.tiangolo.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Tests: 43 Desktop + 16 Mobile](https://img.shields.io/badge/Tests-43%20Desktop%20%2B%2016%20Mobile-22C55E.svg)](TEST_REPORT.md)
+[![Tests: 45 Desktop + 14 Unit + 3 UI](https://img.shields.io/badge/Tests-45%20Desktop%20%2B%2017%20Mobile-22C55E.svg)](TEST_REPORT.md)
 
 **NEXUS Remote** is a complete cross-platform remote PC management suite pairing a **Windows Desktop Host Agent** (`app/`) with a native **Android Companion Application** (`mobile/`) over TLS-pinned Wi-Fi LAN connections.
 
@@ -32,22 +33,27 @@
 
 ## Downloads & Installation
 
-Pre-compiled binaries for both platforms are available on the [**Latest Release Page (v1.0.0)**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0):
+Pre-compiled binaries are available on GitHub Releases: [**Stable Release (`v1.0.0`)**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.0.0) and [**Beta Testing Pre-release (`v1.1.0-beta.1`)**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v1.1.0-beta.1):
 
 ### Desktop Application (Windows 10 / 11 — 64-bit)
 
 | Status | Package | File | Description |
 | :--- | :--- | :--- | :--- |
-| **`Recommended`** | **Windows Setup Installer (v1.0.0)** | [`NEXUS_Remote_Setup_v1.0.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Setup_v1.0.0.exe) | Latest official Windows installer wizard (`Recommended`). Installs app, creates shortcuts, and registers Windows uninstaller. |
-| `Portable` | **Standalone Portable Binary (v1.0.0)** | [`NEXUSRemote_Portable.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUSRemote_Portable.exe) | Single-file portable executable. No installation required; run directly from any folder or USB drive. |
+| **`Recommended` (Stable)** | **Windows Setup Installer (v1.0.0)** | [`NEXUS_Remote_Setup_v1.0.0.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Setup_v1.0.0.exe) | Official stable Windows installer wizard. Installs app, creates shortcuts, and registers uninstaller. |
+| `Portable` (Stable) | **Standalone Portable Binary (v1.0.0)** | [`NEXUSRemote_Portable.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUSRemote_Portable.exe) | Single-file stable portable executable. No installation required. |
+| `Beta` (Testing) | **Desktop Setup Installer (v1.1.0-beta.1)** | [`NEXUS_Remote_Desktop_Setup_v1.1.0-beta.1.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Desktop_Setup_v1.1.0-beta.1.exe) | Beta installer with main-thread pairing fixes, PIN-only lookup, offline LAN IP fallback, and reconnect cleanup. |
+| `Beta` (Testing) | **Desktop Portable Binary (v1.1.0-beta.1)** | [`NEXUS_Remote_Desktop_Portable_v1.1.0-beta.1.exe`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Desktop_Portable_v1.1.0-beta.1.exe) | Single-file beta portable executable (`v1.1.0-beta.1`). |
 
 ### Mobile Application (Android 10+ / API 29+)
 
 | Status | Package | File | Description |
 | :--- | :--- | :--- | :--- |
-| **`Recommended`** | **Android Companion APK (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Latest installable Android 10+ APK (`Recommended` for direct phone installation). |
-| `Unsigned Release` | **Android Release APK — R8 Minified (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | R8-minified release binary (requires keystore signing before installation). |
-| `Store Bundle` | **Android App Bundle (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Release Android App Bundle (`bundleRelease`). |
+| **`Recommended` (Stable)** | **Android Companion APK (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_debug.apk) | Official stable Android 10+ APK (`Recommended` for direct phone installation). |
+| `Beta` (Testing) | **Android Companion APK (v1.1.0-beta.1)** | [`NEXUS_Remote_Android_v1.1.0-beta.1-debug.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Android_v1.1.0-beta.1-debug.apk) | Beta Android APK with 1-tap mDNS PC selection, quick 6-digit PIN pairing, auto TLS probe, and DHCP IP auto-refresh. |
+| `Beta` (Unsigned Release) | **Android Release APK — R8 (v1.1.0-beta.1)** | [`NEXUS_Remote_Android_v1.1.0-beta.1-release-unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Android_v1.1.0-beta.1-release-unsigned.apk) | R8-minified unsigned beta release APK (`v1.1.0-beta.1`). |
+| `Beta` (Store Bundle) | **Android App Bundle (v1.1.0-beta.1)** | [`NEXUS_Remote_Android_v1.1.0-beta.1-release.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.1.0-beta.1/NEXUS_Remote_Android_v1.1.0-beta.1-release.aab) | Release Android App Bundle (`v1.1.0-beta.1`). |
+| `Unsigned Release` (Stable) | **Android Release APK — R8 (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0_release_unsigned.apk`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0_release_unsigned.apk) | R8-minified stable release binary (`v1.0.0`, unsigned). |
+| `Store Bundle` (Stable) | **Android App Bundle (v1.0.0)** | [`NEXUS_Remote_Android_v1.0.0.aab`](https://github.com/Anuragtiwari-agt/Nexus/releases/download/v1.0.0/NEXUS_Remote_Android_v1.0.0.aab) | Stable Android App Bundle (`v1.0.0`). |
 
 ---
 
