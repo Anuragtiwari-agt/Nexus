@@ -5,7 +5,7 @@ import sys
 from fastapi import APIRouter
 from app.config import settings
 from app.core.application_state import app_state
-from app.security.pairing import get_local_lan_ip
+from app.security.pairing import get_all_local_ips, get_local_lan_ip
 from app.security.tls import tls_manager
 
 router = APIRouter(prefix="/api/v1/discovery", tags=["Discovery"])
@@ -27,6 +27,7 @@ async def get_discovery_info():
             "hostname": hostname,
             "os": f"Windows {sys.getwindowsversion().major} (Build {sys.getwindowsversion().build})",
             "lan_ip": lan_ip,
+            "all_lan_ips": get_all_local_ips(),
             "port": settings.port,
             "tls_fingerprint_sha256": fingerprint,
             "pairing_mode_active": True,

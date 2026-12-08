@@ -17,8 +17,10 @@ async def request_pairing(body: PairingRequestSchema, request: Request):
     """Receives initial pairing request from a mobile client that scanned the QR code."""
     client_ip = request.client.host if request.client else "unknown"
 
-    # Validate pairing token and PIN
-    valid, error_msg = pairing_service.validate_pairing_credentials(body.token, body.pin)
+    # Validate pairing credentials (supports QR token+PIN as well as PIN-only manual lookup)
+    valid, error_msg, matched_hash = pairing_service.resolve_pairing_credentials(
+        body.token, body.pin, client_ip=client_ip
+    )
     if not valid:
         audit_logger.log(
             category="AUTH",
@@ -28,7 +30,8 @@ async def request_pairing(body: PairingRequestSchema, request: Request):
             device_id=body.client_id,
             details={"error": error_msg},
         )
-        raise HTTPException(status_code=400, detail=error_msg)
+        status_code = 429 if error_msg and "Too many" in error_msg else 400
+        raise HTTPException(status_code=status_code, detail=error_msg)
 
     # Register as pending approval
     approval_id = pairing_service.register_pending_approval(
@@ -38,6 +41,7 @@ async def request_pairing(body: PairingRequestSchema, request: Request):
         client_name=body.client_name,
         public_key_pem=body.public_key_pem,
         client_ip=client_ip,
+        token_hash=matched_hash,
     )
 
     audit_logger.log(

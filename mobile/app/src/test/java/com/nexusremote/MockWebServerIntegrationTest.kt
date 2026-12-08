@@ -93,5 +93,23 @@ class MockWebServerIntegrationTest {
         assertEquals("approved", status.status)
         assertNotNull(status.data)
         assertEquals("secret-xyz", status.data?.deviceSecret)
+
+        // PIN-only pairing without raw token also parses cleanly
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"status":"pending_approval","message":"Waiting","approval_id":"req-pinonly1"}""",
+            ),
+        )
+        val pinOnlyResp = api.requestPairing(
+            PairingRequestDto(
+                token = null,
+                pin = "654321",
+                clientName = "Pixel 9",
+                clientId = "client-pin",
+                publicKeyPem = "PEM",
+            ),
+        )
+        assertEquals("pending_approval", pinOnlyResp.status)
+        assertEquals("req-pinonly1", pinOnlyResp.approvalId)
     }
 }

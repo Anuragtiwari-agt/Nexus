@@ -99,3 +99,40 @@ def test_pairing_approval_lifecycle():
     # Once approved, token cannot be reused
     valid, err = pairing_service.validate_pairing_credentials(session_info["token"], session_info["pin"])
     assert valid is False
+
+
+def test_pin_only_pairing_and_bruteforce_lockout():
+    """PIN-only pairing succeeds without raw token, invalidates on approval, and locks after 5 failed guesses."""
+    pairing_service._failed_attempts.clear()
+    session_info = pairing_service.generate_pairing_session()
+
+    valid, err, matched_hash = pairing_service.resolve_pairing_credentials(
+        None, session_info["pin"], client_ip="10.0.0.55"
+    )
+    assert valid is True
+    assert err is None
+    assert matched_hash
+
+    approval_id = pairing_service.register_pending_approval(
+        token=None,
+        pin=session_info["pin"],
+        client_id="mobile-pin-only-1",
+        client_name="PIN Phone",
+        public_key_pem="MOCK_PEM",
+        client_ip="10.0.0.55",
+        token_hash=matched_hash,
+    )
+    assert pairing_service.approve_pairing_request(approval_id) is not None
+    # Cannot reuse PIN once approved
+    valid2, _, _ = pairing_service.resolve_pairing_credentials(None, session_info["pin"], client_ip="10.0.0.55")
+    assert valid2 is False
+
+    # Trigger 5 bad guesses from a distinct IP -> lockout on 6th attempt
+    attacker_ip = "10.0.0.99"
+    for _ in range(5):
+        ok, msg, _ = pairing_service.resolve_pairing_credentials(None, "000000", client_ip=attacker_ip)
+        assert ok is False
+    ok_blocked, msg_blocked, _ = pairing_service.resolve_pairing_credentials(None, session_info["pin"], client_ip=attacker_ip)
+    assert ok_blocked is False
+    assert "Too many" in (msg_blocked or "")
+    pairing_service._failed_attempts.clear()

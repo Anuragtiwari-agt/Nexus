@@ -23,6 +23,9 @@ interface PairedComputerDao {
     @Query("UPDATE paired_computers SET displayName = :newName WHERE id = :id")
     suspend fun rename(id: String, newName: String)
 
+    @Query("UPDATE paired_computers SET host = :host, port = :port WHERE id = :id")
+    suspend fun updateEndpoint(id: String, host: String, port: Int)
+
     @Query("UPDATE paired_computers SET lastConnectedAt = :timestampMs, connectionType = :type, host = :host, port = :port, permissionsCsv = :permissionsCsv WHERE id = :id")
     suspend fun updateConnectionMeta(
         id: String,

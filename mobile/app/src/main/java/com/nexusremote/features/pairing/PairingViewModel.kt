@@ -13,8 +13,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,6 +29,7 @@ sealed class PairingUiState {
         val pcName: String,
         val host: String,
         val approvalId: String,
+        val fingerprint: String = "",
     ) : PairingUiState()
     data class Success(val computer: PairedComputer) : PairingUiState()
     data class Error(val message: String) : PairingUiState()
@@ -41,10 +45,26 @@ class PairingViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<PairingUiState>(PairingUiState.Ready)
     val uiState: StateFlow<PairingUiState> = _uiState.asStateFlow()
 
-    private val _probedHost = MutableStateFlow<DiscoveredHost?>(null)
+    val prefillHost: DiscoveredHost? = pairingRepository.consumePrefillHost()
+
+    private val _probedHost = MutableStateFlow<DiscoveredHost?>(prefillHost)
     val probedHost: StateFlow<DiscoveredHost?> = _probedHost.asStateFlow()
 
+    private val _isSubmitting = MutableStateFlow(false)
+    val isSubmitting: StateFlow<Boolean> = _isSubmitting.asStateFlow()
+
+    val discoveredHosts: StateFlow<List<DiscoveredHost>> = pairingRepository.discoverLanHosts()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private var pollingJob: Job? = null
+
+    fun selectDiscoveredHost(host: DiscoveredHost) {
+        _probedHost.value = host
+        if (_uiState.value is PairingUiState.Error) {
+            _uiState.value = PairingUiState.Ready
+        }
+    }
 
     fun onQrScannedOrPasted(rawText: String) {
         if (_uiState.value is PairingUiState.PendingDesktopApproval || _uiState.value is PairingUiState.ConfirmQrTarget) return
@@ -54,7 +74,7 @@ class PairingViewModel @Inject constructor(
             }
             is QrParseResult.Expired -> {
                 _uiState.value = PairingUiState.Error(
-                    "Pairing QR for '${parsed.pcName}' has expired (180s TTL). Click 'Refresh QR Code' on your Windows PC."
+                    "Pairing QR for '${parsed.pcName}' has expired (180s TTL). Click 'Refresh QR / PIN' on your Windows PC."
                 )
             }
             is QrParseResult.Invalid -> {
@@ -64,12 +84,22 @@ class PairingViewModel @Inject constructor(
     }
 
     fun probeHostForManualPairing(host: String, port: Int) {
+        val trimmedHost = host.trim()
+        if (trimmedHost.isEmpty()) {
+            _uiState.value = PairingUiState.Error("Enter your Windows PC LAN IP first.")
+            return
+        }
         viewModelScope.launch {
-            pairingRepository.probeHost(host.trim(), port).onSuccess {
+            _isSubmitting.value = true
+            pairingRepository.probeHost(trimmedHost, port).onSuccess {
                 _probedHost.value = it
+                if (_uiState.value is PairingUiState.Error) {
+                    _uiState.value = PairingUiState.Ready
+                }
             }.onFailure { err ->
-                _uiState.value = PairingUiState.Error("Discovery probe failed: ${err.message}")
+                _uiState.value = PairingUiState.Error("Could not reach $trimmedHost:$port — check Wi-Fi & Windows Firewall (${err.message}).")
             }
+            _isSubmitting.value = false
         }
     }
 
@@ -89,50 +119,89 @@ class PairingViewModel @Inject constructor(
         host: String,
         port: Int,
         pin: String,
-        token: String,
-        fingerprint: String,
+        token: String = "",
+        fingerprint: String = "",
     ) {
         val trimmedHost = host.trim()
         val trimmedPin = pin.trim()
-        val trimmedToken = token.trim()
+        val trimmedToken = token.trim().ifEmpty { null }
         val trimmedFps = fingerprint.trim()
 
-        if (trimmedHost.isEmpty() || trimmedPin.length != 6 || trimmedToken.isEmpty() || trimmedFps.isEmpty()) {
-            _uiState.value = PairingUiState.Error(
-                "Enter Host IP, 6-digit PIN, Pairing Token, and probe host for TLS Fingerprint (Desktop Agent v1.0.0 requires both token & PIN)."
-            )
+        if (trimmedHost.isEmpty()) {
+            _uiState.value = PairingUiState.Error("Select a discovered PC or enter your Windows PC LAN IP.")
             return
         }
-        submitManualOrQrPairing(
-            host = trimmedHost,
-            port = port,
-            fingerprint = trimmedFps,
-            token = trimmedToken,
-            pin = trimmedPin,
-            pcName = _probedHost.value?.hostname ?: trimmedHost,
-            osVersion = _probedHost.value?.osVersion ?: "Windows 10/11",
-        )
+        if (trimmedPin.length != 6 || !trimmedPin.all { it.isDigit() }) {
+            _uiState.value = PairingUiState.Error("Enter the 6-digit PIN shown on NEXUS Remote Desktop.")
+            return
+        }
+
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            var resolvedFps = trimmedFps
+            var pcName = _probedHost.value?.hostname ?: trimmedHost
+            var osVersion = _probedHost.value?.osVersion ?: "Windows 10/11"
+
+            if (resolvedFps.isEmpty()) {
+                val probed = pairingRepository.probeHost(trimmedHost, port).getOrElse { err ->
+                    _isSubmitting.value = false
+                    _uiState.value = PairingUiState.Error(
+                        "Unable to reach $trimmedHost:$port. Ensure Desktop Agent is running on the same Wi-Fi (${err.message})."
+                    )
+                    return@launch
+                }
+                _probedHost.value = probed
+                resolvedFps = probed.tlsFingerprintSha256
+                pcName = probed.hostname
+                osVersion = probed.osVersion ?: "Windows 10/11"
+            }
+
+            submitManualOrQrPairingInternal(
+                host = trimmedHost,
+                port = port,
+                fingerprint = resolvedFps,
+                token = trimmedToken,
+                pin = trimmedPin,
+                pcName = pcName,
+                osVersion = osVersion,
+            )
+            _isSubmitting.value = false
+        }
     }
 
     private fun submitManualOrQrPairing(
         host: String,
         port: Int,
         fingerprint: String,
-        token: String,
+        token: String?,
         pin: String,
         pcName: String,
         osVersion: String,
     ) {
         viewModelScope.launch {
-            pairingRepository.submitPairingRequest(host, port, fingerprint, token, pin)
-                .onSuccess { approvalId ->
-                    _uiState.value = PairingUiState.PendingDesktopApproval(pcName, host, approvalId)
-                    startApprovalPolling(host, port, fingerprint, approvalId, pcName, osVersion)
-                }
-                .onFailure { err ->
-                    _uiState.value = PairingUiState.Error(err.message ?: "Pairing request rejected.")
-                }
+            _isSubmitting.value = true
+            submitManualOrQrPairingInternal(host, port, fingerprint, token, pin, pcName, osVersion)
+            _isSubmitting.value = false
         }
+    }
+
+    private suspend fun submitManualOrQrPairingInternal(
+        host: String,
+        port: Int,
+        fingerprint: String,
+        token: String?,
+        pin: String,
+        pcName: String,
+        osVersion: String,
+    ) {
+        pairingRepository.submitPairingRequest(host, port, fingerprint, token, pin)
+            .onSuccess { approvalId ->
+                _uiState.value = PairingUiState.PendingDesktopApproval(pcName, host, approvalId, fingerprint)
+                startApprovalPolling(host, port, fingerprint, approvalId, pcName, osVersion)
+            }
+            .onFailure { err ->
+                _uiState.value = PairingUiState.Error(err.message ?: "Pairing request rejected.")
+            }
     }
 
     private fun startApprovalPolling(

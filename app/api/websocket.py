@@ -116,13 +116,24 @@ class WebSocketConnectionManager:
                     ),
                 )
 
-            # Check concurrent session limit
-            authenticated_count = sum(
-                1 for c in self.active_connections.values() if c.get("authenticated")
-            )
-            if authenticated_count >= settings.max_concurrent_sessions:
-                # Disconnect earlier session if allowed or reject
-                logger.warning("Session limit reached (%d).", settings.max_concurrent_sessions)
+            # Clean up any lingering stale sockets from the same device_id before creating the new session
+            stale_sockets = [
+                ws for ws, info in self.active_connections.items()
+                if ws is not websocket and info.get("device_id") == device_id
+            ]
+            for stale_ws in stale_sockets:
+                logger.info("Replacing stale session for device %s.", device_id)
+                stale_info = self.active_connections.pop(stale_ws, None)
+                self.telemetry_subscribers.discard(stale_ws)
+                if stale_info and stale_info.get("session_id"):
+                    try:
+                        SessionRepository(db_session).close(stale_info["session_id"])
+                    except Exception:
+                        pass
+                try:
+                    await stale_ws.close(code=4000, reason="Replaced by newer session")
+                except Exception:
+                    pass
 
             # Register session in DB
             import uuid

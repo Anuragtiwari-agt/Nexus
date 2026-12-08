@@ -19,12 +19,14 @@ import java.io.OutputStream
 
 interface PairingRepository {
     fun discoverLanHosts(): Flow<List<DiscoveredHost>>
+    fun setPrefillHost(host: DiscoveredHost?)
+    fun consumePrefillHost(): DiscoveredHost?
     suspend fun probeHost(host: String, port: Int): Result<DiscoveredHost>
     suspend fun submitPairingRequest(
         host: String,
         port: Int,
         fingerprintSha256: String,
-        token: String,
+        token: String? = null,
         pin: String,
     ): Result<String>
     suspend fun pollPairingApproval(
@@ -37,6 +39,7 @@ interface PairingRepository {
     ): Result<PairedComputer?>
     fun observePairedComputers(): Flow<List<PairedComputer>>
     suspend fun getPairedComputers(): List<PairedComputer>
+    suspend fun updateComputerEndpoint(id: String, host: String, port: Int)
     suspend fun renameComputer(id: String, newName: String)
     suspend fun forgetComputer(id: String)
 }

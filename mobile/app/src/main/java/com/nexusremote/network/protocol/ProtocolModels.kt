@@ -83,7 +83,7 @@ data class DiscoveryDataDto(
 
 @Serializable
 data class PairingRequestDto(
-    @SerialName("token") val token: String,
+    @SerialName("token") val token: String? = null,
     @SerialName("pin") val pin: String,
     @SerialName("client_name") val clientName: String,
     @SerialName("client_id") val clientId: String,

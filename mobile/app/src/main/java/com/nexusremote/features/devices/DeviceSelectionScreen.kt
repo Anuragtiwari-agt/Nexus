@@ -39,6 +39,7 @@ import com.nexusremote.core.components.ConnectionStatusIndicator
 import com.nexusremote.core.components.DeviceCard
 import com.nexusremote.core.components.EmptyState
 import com.nexusremote.core.components.NexusCard
+import com.nexusremote.core.components.NexusErrorBanner
 import com.nexusremote.core.components.NexusTopBar
 import com.nexusremote.core.components.PowerConfirmationDialog
 import com.nexusremote.core.theme.NexusTheme
@@ -56,6 +57,7 @@ fun DeviceSelectionScreen(
     val computers by viewModel.pairedComputers.collectAsStateWithLifecycle()
     val discovered by viewModel.discoveredHosts.collectAsStateWithLifecycle()
     val connState by viewModel.connectionState.collectAsStateWithLifecycle()
+    val connError by viewModel.connectionError.collectAsStateWithLifecycle()
     val colors = NexusTheme.colors
 
     var renamingComputer by remember { mutableStateOf<PairedComputer?>(null) }
@@ -89,6 +91,15 @@ fun DeviceSelectionScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { Spacer(modifier = Modifier.height(4.dp)) }
+
+            if (connError != null) {
+                item {
+                    NexusErrorBanner(
+                        message = connError!!,
+                        onRetry = { viewModel.clearError() },
+                    )
+                }
+            }
 
             item {
                 Text(
@@ -150,10 +161,13 @@ fun DeviceSelectionScreen(
                 }
             } else {
                 items(discovered, key = { "${it.hostIp}:${it.port}" }) { host ->
-                    NexusCard(modifier = Modifier.fillMaxWidth(), onClick = onAddComputer) {
+                    NexusCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { viewModel.pairDiscoveredHost(host, onAddComputer) },
+                    ) {
                         Text(host.hostname, style = MaterialTheme.typography.titleMedium)
                         Text("${host.hostIp}:${host.port} • Agent v${host.agentVersion}", style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
-                        Text("Tap to pair securely via QR or PIN", style = MaterialTheme.typography.labelSmall, color = colors.primaryAccent)
+                        Text("Tap to pair immediately with 6-digit PIN", style = MaterialTheme.typography.labelSmall, color = colors.primaryAccent)
                     }
                 }
             }

@@ -53,6 +53,7 @@ Write-Host "Executable verification exit code: $($TestProc.ExitCode)" -Foregroun
 
 Write-Host "`n[4/4] Inno Setup Installer Generation..." -ForegroundColor Yellow
 $InnoCandidates = @(
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
     "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
     "C:\Program Files\Inno Setup 6\ISCC.exe",
     (Get-Command iscc.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
@@ -63,7 +64,7 @@ $IsccPath = $InnoCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-O
 if ($IsccPath -and -not $SkipInstaller) {
     Write-Host "Found Inno Setup Compiler: $IsccPath" -ForegroundColor Cyan
     & $IsccPath "installer\nexus_setup.iss"
-    Write-Host "Installer package compiled in 'installer_output\NEXUS_Remote_Setup_v1.0.0.exe'!" -ForegroundColor Green
+    Write-Host "Installer package compiled in 'installer_output\NEXUS_Remote_Desktop_Setup_v1.1.0-beta.1.exe'!" -ForegroundColor Green
 } else {
     Write-Host "Inno Setup compiler (ISCC.exe) not detected on PATH or standard Program Files." -ForegroundColor DarkYellow
     Write-Host "Inno Setup script is prepared and verified at: installer\nexus_setup.iss" -ForegroundColor DarkYellow

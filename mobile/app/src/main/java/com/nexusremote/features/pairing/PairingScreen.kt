@@ -15,7 +15,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.WifiFind
+import androidx.compose.material3.TextButton
+import com.nexusremote.domain.models.DiscoveredHost
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,7 +80,9 @@ fun DevicePairingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val probedHost by viewModel.probedHost.collectAsStateWithLifecycle()
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val discoveredHosts by viewModel.discoveredHosts.collectAsStateWithLifecycle()
+    val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
+    var selectedTab by remember { mutableIntStateOf(if (viewModel.prefillHost != null) 1 else 0) }
 
     Scaffold(
         topBar = { NexusTopBar(title = "Pair Windows PC", onBack = onBack) },
@@ -123,10 +131,18 @@ fun DevicePairingScreen(
                             Text("Awaiting Desktop Approval", style = MaterialTheme.typography.titleLarge)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Click 'Approve' in the NEXUS Remote notification on ${state.pcName} (${state.host}).",
+                                "Click 'Approve' on ${state.pcName} (${state.host}).",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = NexusTheme.colors.secondaryText,
                             )
+                            if (state.fingerprint.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    "Verify SHA-256 Fingerprint: ${state.fingerprint.take(26)}...",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                             Spacer(modifier = Modifier.height(16.dp))
                             OutlinedButton(onClick = { viewModel.resetState() }) { Text("Cancel") }
                         }
@@ -168,7 +184,7 @@ fun DevicePairingScreen(
 
                     PrimaryTabRow(selectedTabIndex = selectedTab) {
                         Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Scan QR Code") })
-                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Manual / PIN") })
+                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("LAN / PIN") })
                     }
                     Spacer(modifier = Modifier.height(14.dp))
 
@@ -178,7 +194,10 @@ fun DevicePairingScreen(
                         )
                     } else {
                         ManualPairingSection(
-                            probedFingerprint = probedHost?.tlsFingerprintSha256.orEmpty(),
+                            discoveredHosts = discoveredHosts,
+                            probedHost = probedHost,
+                            isSubmitting = isSubmitting,
+                            onSelectDiscovered = { viewModel.selectDiscoveredHost(it) },
                             onProbe = { h, p -> viewModel.probeHostForManualPairing(h, p) },
                             onSubmitManual = { h, p, pin, tok, fps -> viewModel.submitManualPairing(h, p, pin, tok, fps) },
                             onPasteQrJson = { viewModel.onQrScannedOrPasted(it) },
@@ -300,16 +319,26 @@ private fun QrScannerSection(
 
 @Composable
 private fun ManualPairingSection(
-    probedFingerprint: String,
+    discoveredHosts: List<DiscoveredHost>,
+    probedHost: DiscoveredHost?,
+    isSubmitting: Boolean,
+    onSelectDiscovered: (DiscoveredHost) -> Unit,
     onProbe: (String, Int) -> Unit,
     onSubmitManual: (String, Int, String, String, String) -> Unit,
     onPasteQrJson: (String) -> Unit,
 ) {
-    var host by remember { mutableStateOf("192.168.1.") }
-    var port by remember { mutableStateOf("8443") }
+    var host by remember(probedHost?.hostIp) {
+        mutableStateOf(probedHost?.hostIp ?: "")
+    }
+    var port by remember(probedHost?.port) {
+        mutableStateOf((probedHost?.port ?: 8443).toString())
+    }
     var pin by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
-    var fingerprint by remember(probedFingerprint) { mutableStateOf(probedFingerprint) }
+    var fingerprint by remember(probedHost?.tlsFingerprintSha256) {
+        mutableStateOf(probedHost?.tlsFingerprintSha256.orEmpty())
+    }
+    var showAdvanced by remember { mutableStateOf(false) }
     var qrJsonText by remember { mutableStateOf("") }
 
     Column(
@@ -318,30 +347,40 @@ private fun ManualPairingSection(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        NexusCard(modifier = Modifier.fillMaxWidth()) {
-            Text("Option A: Paste QR JSON Payload", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedTextField(
-                value = qrJsonText,
-                onValueChange = { qrJsonText = it },
-                label = { Text("QR JSON String") },
-                modifier = Modifier.fillMaxWidth(),
-                maxLines = 3,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = { onPasteQrJson(qrJsonText) },
-                enabled = qrJsonText.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Parse & Validate QR Payload")
+        if (discoveredHosts.isNotEmpty()) {
+            NexusCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Default.WifiFind, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text("Discovered PCs on Wi-Fi (Tap to Select)", style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    discoveredHosts.forEach { item ->
+                        val selected = item.hostIp == host && item.port.toString() == port
+                        OutlinedButton(
+                            onClick = {
+                                host = item.hostIp
+                                port = item.port.toString()
+                                fingerprint = item.tlsFingerprintSha256
+                                onSelectDiscovered(item)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (selected) "Selected: ${item.hostname} (${item.hostIp})" else "${item.hostname} • ${item.hostIp}:${item.port}",
+                            )
+                        }
+                    }
+                }
             }
         }
 
         NexusCard(modifier = Modifier.fillMaxWidth()) {
-            Text("Option B: Manual Host + PIN + Token", style = MaterialTheme.typography.titleMedium)
+            Text("Quick Pair with 6-Digit PIN", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Note: Desktop v1.0.0 requires both the 6-digit PIN and ephemeral Token.",
+                "Tap your PC above or enter its LAN IP + the 6-digit PIN from NEXUS Desktop.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = NexusTheme.colors.secondaryText,
             )
@@ -351,6 +390,7 @@ private fun ManualPairingSection(
                     value = host,
                     onValueChange = { host = it },
                     label = { Text("PC LAN IP") },
+                    placeholder = { Text("e.g. 192.168.1.42") },
                     modifier = Modifier.weight(2f),
                     singleLine = true,
                 )
@@ -364,21 +404,6 @@ private fun ManualPairingSection(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = { onProbe(host, port.toIntOrNull() ?: 8443) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Probe Host & Capture TLS Fingerprint")
-            }
-            if (fingerprint.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    "Verify matches Desktop UI Fingerprint:\n$fingerprint",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = pin,
                 onValueChange = { if (it.length <= 6) pin = it.filter { c -> c.isDigit() } },
@@ -387,20 +412,77 @@ private fun ManualPairingSection(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = token,
-                onValueChange = { token = it },
-                label = { Text("Ephemeral Token") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
+            if (fingerprint.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "TLS Fingerprint Ready: ${fingerprint.take(26)}...",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = { onSubmitManual(host, port.toIntOrNull() ?: 8443, pin, token, fingerprint) },
+                enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
-                Text("Request Pairing")
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Connecting...")
+                } else {
+                    Text("Pair Computer")
+                }
+            }
+
+            TextButton(
+                onClick = { showAdvanced = !showAdvanced },
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(if (showAdvanced) "Hide Advanced" else "Advanced (Probe / Optional Token)")
+            }
+
+            AnimatedVisibility(visible = showAdvanced) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { onProbe(host, port.toIntOrNull() ?: 8443) },
+                        enabled = !isSubmitting,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Probe Host & Verify Fingerprint")
+                    }
+                    OutlinedTextField(
+                        value = token,
+                        onValueChange = { token = it },
+                        label = { Text("Optional Ephemeral Token (v1.0.0 compat)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                }
+            }
+        }
+
+        NexusCard(modifier = Modifier.fillMaxWidth()) {
+            Text("Paste Copied Pairing Payload", style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = qrJsonText,
+                onValueChange = { qrJsonText = it },
+                label = { Text("QR JSON String (from Desktop 'Copy Code')") },
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 3,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                onClick = { onPasteQrJson(qrJsonText) },
+                enabled = qrJsonText.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Parse & Pair")
             }
         }
     }

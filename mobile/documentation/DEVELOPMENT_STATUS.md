@@ -1,7 +1,7 @@
 # NEXUS Remote Android — Development Status
 **Document:** `mobile/documentation/DEVELOPMENT_STATUS.md`  
 **Last Updated:** 2026-12-07  
-**Current Phase:** Milestones M1–M10 Completed (Android 17 / Material 3 Expressive Redesign Ready)
+**Current Phase:** Beta Testing (`1.1.0-beta.1` — Desktop & Mobile Connection Hardening)
 
 ---
 
@@ -10,7 +10,7 @@
 - **Android Project Root:** `mobile/`
 - **Compile / Target SDK:** API 35 (Min SDK 29 / Android 10+)
 - **Toolchain:** Gradle `9.6.0`, AGP `9.5.1`, Kotlin `2.2.10`, KSP `2.3.6`, Hilt `2.59.2`, Room `2.7.0`, Compose BOM `2026.02.01`
-- **Tests:** 13/13 JVM Unit/Security/MockWebServer tests passed; 3/3 Emulator Compose UI tests passed; Debug APK installed, launched, and visually verified cleanly on `medium_phone` (`emulator-5554`).
+- **Tests:** 45/45 Desktop `pytest` tests passed; 14/14 Android JVM Unit/Security/`MockWebServer` tests passed; 3/3 Compose UI instrumentation tests passed on `v1.0.0` UI baseline.
 
 ---
 
@@ -26,6 +26,7 @@
 - [x] **M8:** `ConnectedDevicesScreen`, `PermissionsScreen`, `ActivityHistoryScreen`, `BiometricPrompt` app unlock gate, `SettingsScreen`, `AboutScreen`.
 - [x] **M9:** Security/Unit/UI tests executed (`MOBILE_TEST_REPORT.md`), Release R8 APK, Debug APK, and AAB built, complete documentation published (`mobile/documentation/`).
 - [x] **M10:** Android 17 / Material 3 Expressive UI/UX Redesign (`DESIGN_REVIEW.md`) — Dark/Light/System + Android 12+ Dynamic Color + Accent presets, tabular typography, reusable expressive components (`NexusComponents.kt`, `NavigationComponents.kt`), 6-tab adaptive `NavigationBar`/`NavigationRail`, redesigned Dashboard/Touchpad/Keyboard/Mirror/Files/Devices/Analytics/Settings screens, verified on emulator + updated APKs/AAB.
+- [x] **M11 (`1.1.0-beta.1`):** Simplified connection establishment & Beta packaging (uncommitted locally for device testing) — Qt main-thread `Signal` marshaling for pairing approval, PIN-only pairing + brute-force lockout, improved multi-adapter LAN IP detection, stale WebSocket duplicate-device cleanup, 1-tap mDNS PC selection + auto TLS fingerprint probe on Android, and automatic DHCP IP re-discovery on reconnect.
 
 ---
 

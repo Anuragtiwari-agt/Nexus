@@ -39,7 +39,7 @@ class MainWindow(QMainWindow):
         self.server_runner = server_runner
         self.is_quitting = False
 
-        self.setWindowTitle(f"{settings.app_name} Host Agent")
+        self.setWindowTitle(f"{settings.app_name} Desktop Agent (v{settings.version})")
         self.setMinimumSize(1020, 680)
         self.setStyleSheet(GLOBAL_STYLESHEET)
 
@@ -65,7 +65,7 @@ class MainWindow(QMainWindow):
         logo.setObjectName("SidebarLogo")
         sidebar_layout.addWidget(logo)
 
-        ver_label = QLabel(f"v{settings.version} • Desktop Agent")
+        ver_label = QLabel(f"Desktop v{settings.version}")
         ver_label.setObjectName("SidebarVersion")
         sidebar_layout.addWidget(ver_label)
 
@@ -112,6 +112,7 @@ class MainWindow(QMainWindow):
         # Instantiate Views
         self.dashboard_view = DashboardView(self.server_runner, self)
         self.pairing_view = PairingView(self)
+        self.pairing_view.pairing_attention_needed.connect(self._focus_pairing_view)
         self.devices_view = DevicesView(self)
         self.system_view = SystemMonitorView(self)
         self.files_view = FileManagerView(self)
@@ -131,6 +132,16 @@ class MainWindow(QMainWindow):
         self.stacked_widget.addWidget(self.about_view)      # 8
 
         root_layout.addWidget(self.stacked_widget)
+
+    def _focus_pairing_view(self):
+        """Brings the Device Pairing tab forward cleanly when a phone asks to pair."""
+        if not self.isVisible():
+            self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        if len(self.nav_buttons) > 1:
+            self.nav_buttons[1].setChecked(True)
+        self.switch_view(1)
 
     def switch_view(self, index: int):
         self.stacked_widget.setCurrentIndex(index)

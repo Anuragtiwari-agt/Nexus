@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import retrofit2.HttpException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,7 +30,20 @@ class PairingRepositoryImpl @Inject constructor(
     private val pairedComputerDao: PairedComputerDao,
 ) : PairingRepository {
 
+    @Volatile
+    private var prefillHost: DiscoveredHost? = null
+
     override fun discoverLanHosts(): Flow<List<DiscoveredHost>> = lanDiscoveryManager.discoverHosts()
+
+    override fun setPrefillHost(host: DiscoveredHost?) {
+        prefillHost = host
+    }
+
+    override fun consumePrefillHost(): DiscoveredHost? {
+        val current = prefillHost
+        prefillHost = null
+        return current
+    }
 
     override suspend fun probeHost(host: String, port: Int): Result<DiscoveredHost> = withContext(Dispatchers.IO) {
         runCatching {
@@ -53,7 +68,7 @@ class PairingRepositoryImpl @Inject constructor(
         host: String,
         port: Int,
         fingerprintSha256: String,
-        token: String,
+        token: String?,
         pin: String,
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -62,15 +77,22 @@ class PairingRepositoryImpl @Inject constructor(
             val pubKeyPem = deviceIdentityManager.getOrCreatePublicKeyPem()
             val clientName = deviceIdentityManager.getDeviceDisplayName()
 
-            val resp = api.requestPairing(
-                PairingRequestDto(
-                    token = token,
-                    pin = pin,
-                    clientName = clientName,
-                    clientId = clientId,
-                    publicKeyPem = pubKeyPem,
-                ),
-            )
+            val resp = try {
+                api.requestPairing(
+                    PairingRequestDto(
+                        token = token?.trim()?.takeIf { it.isNotEmpty() },
+                        pin = pin.trim(),
+                        clientName = clientName,
+                        clientId = clientId,
+                        publicKeyPem = pubKeyPem,
+                    ),
+                )
+            } catch (http: HttpException) {
+                val rawBody = runCatching { http.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+                val detail = runCatching { JSONObject(rawBody).optString("detail") }.getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                throw IllegalStateException(detail ?: "Pairing rejected (${http.code()}): ${http.message()}")
+            }
             resp.approvalId ?: throw IllegalStateException(resp.message)
         }
     }
@@ -125,6 +147,12 @@ class PairingRepositoryImpl @Inject constructor(
 
     override suspend fun getPairedComputers(): List<PairedComputer> = withContext(Dispatchers.IO) {
         pairedComputerDao.getAll().map { it.toDomain() }
+    }
+
+    override suspend fun updateComputerEndpoint(id: String, host: String, port: Int) = withContext(Dispatchers.IO) {
+        if (host.isNotBlank() && port in 1..65535) {
+            pairedComputerDao.updateEndpoint(id, host.trim(), port)
+        }
     }
 
     override suspend fun renameComputer(id: String, newName: String) = withContext(Dispatchers.IO) {

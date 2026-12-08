@@ -125,8 +125,8 @@ fun AboutScreen(
                 Text("DESKTOP COMPATIBILITY & ROADMAP", style = MaterialTheme.typography.labelMedium, color = NexusTheme.colors.secondaryText)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    "Compatible with NEXUS Remote Windows Host Agent v1.0.0 over TLS 1.3/1.2 REST & WebSocket (/ws/v1/control).\n\n" +
-                        "Phase 1 Active: Local Wi-Fi mDNS discovery, QR/PIN pairing, hardware telemetry, mouse/keyboard, adaptive JPEG screen stream, sandboxed files, apps, media, clipboard, 2-step power control.\n\n" +
+                    "Compatible with NEXUS Remote Windows Host Agent v1.0.0 / v1.1.0-beta.1+ over TLS 1.3/1.2 REST & WebSocket (/ws/v1/control).\n\n" +
+                        "Active Features: Local Wi-Fi mDNS discovery, 1-tap LAN PIN & QR pairing, automatic DHCP IP re-discovery, hardware telemetry, mouse/keyboard, adaptive JPEG screen stream, sandboxed files, apps, media, clipboard, and 2-step power control.\n\n" +
                         "Phase B Pending Desktop Support: WebRTC video signaling & STUN/TURN cloud internet relay.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = NexusTheme.colors.secondaryText,

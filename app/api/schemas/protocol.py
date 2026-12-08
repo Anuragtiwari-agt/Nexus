@@ -50,7 +50,7 @@ class ProtocolEventEnvelope(BaseModel):
 
 
 class PairingRequestSchema(BaseModel):
-    token: str
+    token: Optional[str] = None
     pin: str
     client_name: str
     client_id: str

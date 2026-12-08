@@ -5,9 +5,10 @@ from datetime import datetime, timezone
 import qrcode
 from PIL import Image
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QPixmap, QImage
 from PySide6.QtWidgets import (
+    QApplication,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
@@ -24,12 +25,21 @@ from app.security.pairing import pairing_service
 class PairingView(QWidget):
     """Generates QR codes, ephemeral PINs, and handles pairing approvals."""
 
+    approval_requested_signal = Signal(str, str, str, str)
+    pairing_attention_needed = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.remaining_seconds = 180
         self.current_session_info = None
 
         self._init_ui()
+
+        # Marshal background Uvicorn HTTP pairing events safely onto the Qt GUI main thread
+        self.approval_requested_signal.connect(
+            self._add_approval_item_main_thread,
+            Qt.ConnectionType.QueuedConnection,
+        )
 
         # Countdown timer
         self.countdown_timer = QTimer(self)
@@ -72,10 +82,18 @@ class PairingView(QWidget):
         self.qr_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         qr_box.addWidget(self.qr_label, alignment=Qt.AlignmentFlag.AlignCenter)
 
-        self.refresh_btn = QPushButton("Refresh QR Code")
+        qr_btn_row = QHBoxLayout()
+        self.refresh_btn = QPushButton("Refresh QR / PIN")
         self.refresh_btn.setProperty("class", "secondary-btn")
         self.refresh_btn.clicked.connect(self.refresh_pairing_session)
-        qr_box.addWidget(self.refresh_btn, alignment=Qt.AlignmentFlag.AlignCenter)
+        qr_btn_row.addWidget(self.refresh_btn)
+
+        self.copy_code_btn = QPushButton("Copy Code")
+        self.copy_code_btn.setProperty("class", "secondary-btn")
+        self.copy_code_btn.clicked.connect(self._copy_pairing_payload)
+        qr_btn_row.addWidget(self.copy_code_btn)
+
+        qr_box.addLayout(qr_btn_row)
         card_layout.addLayout(qr_box)
 
         # Right Column: 6-Digit PIN, Expiry, and Details
@@ -98,12 +116,19 @@ class PairingView(QWidget):
 
         details_box = QVBoxLayout()
         self.lan_ip_label = QLabel("LAN IP: Detecting...")
-        self.lan_ip_label.setStyleSheet("color: #94A3B8; font-size: 12px;")
+        self.lan_ip_label.setStyleSheet("color: #F8FAFC; font-size: 13px; font-weight: 600;")
+        self.lan_ip_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.fps_label = QLabel("TLS Fingerprint: Detecting...")
-        self.fps_label.setStyleSheet("color: #64748B; font-size: 11px; font-family: monospace;")
+        self.fps_label.setStyleSheet("color: #94A3B8; font-size: 11px; font-family: monospace;")
+        self.fps_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+        pin_hint = QLabel("Quick Connect: Tap your PC in the Mobile App and enter only the 6-digit PIN.")
+        pin_hint.setStyleSheet("color: #4ED7A0; font-size: 12px;")
+        pin_hint.setWordWrap(True)
 
         details_box.addWidget(self.lan_ip_label)
         details_box.addWidget(self.fps_label)
+        details_box.addWidget(pin_hint)
         info_box.addLayout(details_box)
 
         info_box.addStretch()
@@ -132,6 +157,7 @@ class PairingView(QWidget):
         # Update PIN display
         self.pin_display.setText(session_info["pin"])
         self.remaining_seconds = session_info["ttl_seconds"]
+        self.timer_label.setStyleSheet("color: #F59E0B; font-size: 13px; font-weight: 600;")
         self.timer_label.setText(f"Expires in: {self.remaining_seconds}s")
         self.lan_ip_label.setText(f"Host LAN IP: {session_info['lan_ip']}:{session_info['port']}")
         self.fps_label.setText(f"Fingerprint: {session_info['fingerprint'][:26]}...")
@@ -165,8 +191,22 @@ class PairingView(QWidget):
         else:
             self.timer_label.setText(f"Expires in: {self.remaining_seconds}s")
 
+    def _copy_pairing_payload(self):
+        if self.current_session_info:
+            clipboard = QApplication.clipboard()
+            if clipboard:
+                clipboard.setText(self.current_session_info["qr_payload"])
+            self.copy_code_btn.setText("Copied!")
+            QTimer.singleShot(2000, lambda: self.copy_code_btn.setText("Copy Code"))
+
     def on_approval_requested(self, approval_id: str, client_name: str, client_id: str, client_ip: str):
-        """Called when a mobile client scans the QR code and requests authorization."""
+        """Called from API background thread when a mobile client requests pairing."""
+        self.approval_requested_signal.emit(approval_id, client_name, client_id, client_ip)
+
+    @Slot(str, str, str, str)
+    def _add_approval_item_main_thread(self, approval_id: str, client_name: str, client_id: str, client_ip: str):
+        """Safely renders incoming pairing approval card on the Qt GUI main thread."""
+        self.pairing_attention_needed.emit()
         self.pending_frame.setVisible(True)
 
         item_widget = QWidget()

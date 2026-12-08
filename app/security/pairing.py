@@ -1,10 +1,12 @@
 """Pairing Service handling ephemeral PINs, QR tokens, and approval workflows."""
 
 from datetime import datetime, timedelta, timezone
+import ipaddress
 import json
 import logging
 import socket
-from typing import Any, Dict, Optional, Tuple
+import time
+from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
 from app.config import settings
@@ -21,25 +23,63 @@ from app.security.tls import tls_manager
 logger = logging.getLogger(__name__)
 
 
+def get_all_local_ips() -> List[str]:
+    """Returns non-loopback local IPv4 addresses sorted with private LAN subnets first."""
+    ips: List[str] = []
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("8.8.8.8", 1))
+            primary = s.getsockname()[0]
+            if primary and not primary.startswith("127."):
+                ips.append(primary)
+        finally:
+            s.close()
+    except Exception:
+        pass
+
+    try:
+        hostname = socket.gethostname()
+        for candidate in socket.gethostbyname_ex(hostname)[2]:
+            if candidate.startswith("127.") or candidate in ips:
+                continue
+            try:
+                ip_obj = ipaddress.ip_address(candidate)
+                if isinstance(ip_obj, ipaddress.IPv4Address):
+                    ips.append(candidate)
+            except ValueError:
+                pass
+    except Exception:
+        pass
+
+    # Prefer typical Wi-Fi/LAN RFC-1918 addresses (192.168.*, 10.*) over link-local / virtual ranges
+    def _rank(ip: str) -> Tuple[int, str]:
+        if ip.startswith("192.168."):
+            return (0, ip)
+        if ip.startswith("10."):
+            return (1, ip)
+        if ip.startswith("169.254."):
+            return (3, ip)
+        return (2, ip)
+
+    ips.sort(key=_rank)
+    return ips or ["127.0.0.1"]
+
+
 def get_local_lan_ip() -> str:
     """Detects primary local LAN IP address."""
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        # Doesn't even need to be reachable
-        s.connect(("8.8.8.8", 1))
-        ip = s.getsockname()[0]
-    except Exception:
-        ip = "127.0.0.1"
-    finally:
-        s.close()
-    return ip
+    return get_all_local_ips()[0]
 
 
 class PairingService:
     """Manages PIN, token generation, QR code payload, and device pairing validation."""
 
+    MAX_FAILED_ATTEMPTS_PER_WINDOW = 5
+    FAILURE_WINDOW_SECONDS = 180.0
+
     def __init__(self):
         self.pending_approvals: Dict[str, Dict[str, Any]] = {}
+        self._failed_attempts: Dict[str, List[float]] = {}
 
     def generate_pairing_session(self) -> Dict[str, Any]:
         """Creates an ephemeral pairing token and 6-digit PIN (valid for 180 seconds).
@@ -90,23 +130,63 @@ class PairingService:
             "hostname": hostname,
         }
 
-    def validate_pairing_credentials(self, raw_token: str, pin: str) -> Tuple[bool, Optional[str]]:
-        """Validates that token and PIN match an unexpired, unused database record."""
-        token_hash = hash_sha256(raw_token)
-        now = datetime.now(timezone.utc)
+    def _is_ip_rate_limited(self, client_ip: str) -> bool:
+        now_mono = time.monotonic()
+        recent = [
+            ts for ts in self._failed_attempts.get(client_ip, [])
+            if now_mono - ts < self.FAILURE_WINDOW_SECONDS
+        ]
+        self._failed_attempts[client_ip] = recent
+        return len(recent) >= self.MAX_FAILED_ATTEMPTS_PER_WINDOW
 
-        with db_manager.get_session() as session:
-            record = (
-                session.query(PairingToken)
-                .filter(
-                    PairingToken.token_hash == token_hash,
-                    PairingToken.pin_code == pin,
-                    PairingToken.is_used == False,
-                )
-                .first()
+    def _record_failure(self, client_ip: str) -> None:
+        now_mono = time.monotonic()
+        recent = [
+            ts for ts in self._failed_attempts.get(client_ip, [])
+            if now_mono - ts < self.FAILURE_WINDOW_SECONDS
+        ]
+        recent.append(now_mono)
+        self._failed_attempts[client_ip] = recent
+
+    def _clear_failures(self, client_ip: str) -> None:
+        self._failed_attempts.pop(client_ip, None)
+
+    def resolve_pairing_credentials(
+        self,
+        raw_token: Optional[str],
+        pin: str,
+        client_ip: str = "unknown",
+    ) -> Tuple[bool, Optional[str], Optional[str]]:
+        """Validates QR token+PIN or PIN-only pairing and returns (valid, error_msg, matched_token_hash)."""
+        clean_pin = (pin or "").strip()
+        clean_token = (raw_token or "").strip()
+
+        if self._is_ip_rate_limited(client_ip):
+            return (
+                False,
+                "Too many failed pairing attempts. Please wait 3 minutes or refresh the QR/PIN on desktop.",
+                None,
             )
+
+        if len(clean_pin) != 6 or not clean_pin.isdigit():
+            self._record_failure(client_ip)
+            return False, "PIN must be a 6-digit number.", None
+
+        now = datetime.now(timezone.utc)
+        with db_manager.get_session() as session:
+            query = session.query(PairingToken).filter(
+                PairingToken.pin_code == clean_pin,
+                PairingToken.is_used == False,
+            )
+            if clean_token:
+                token_hash = hash_sha256(clean_token)
+                record = query.filter(PairingToken.token_hash == token_hash).first()
+            else:
+                record = query.order_by(PairingToken.expires_at.desc()).first()
+
             if not record:
-                return False, "Invalid pairing token or PIN code."
+                self._record_failure(client_ip)
+                return False, "Invalid pairing token or PIN code.", None
 
             # Normalize record.expires_at to UTC timezone-aware for safe comparison
             exp = record.expires_at
@@ -114,23 +194,37 @@ class PairingService:
                 exp = exp.replace(tzinfo=timezone.utc)
 
             if exp <= now:
-                return False, "Pairing token has expired. Please refresh the QR code on desktop."
+                return False, "Pairing token has expired. Please refresh the QR code on desktop.", None
 
-            return True, None
+            self._clear_failures(client_ip)
+            return True, None, record.token_hash
+
+    def validate_pairing_credentials(
+        self,
+        raw_token: Optional[str],
+        pin: str,
+        client_ip: str = "unknown",
+    ) -> Tuple[bool, Optional[str]]:
+        """Validates that token (if provided) and PIN match an unexpired, unused database record."""
+        valid, error_msg, _ = self.resolve_pairing_credentials(raw_token, pin, client_ip=client_ip)
+        return valid, error_msg
 
     def register_pending_approval(
         self,
-        token: str,
+        token: Optional[str],
         pin: str,
         client_id: str,
         client_name: str,
         public_key_pem: str,
         client_ip: str,
+        token_hash: Optional[str] = None,
     ) -> str:
         """Registers a verified pairing request awaiting desktop user visual approval."""
         approval_id = f"req-{uuid.uuid4().hex[:8]}"
+        resolved_hash = token_hash or (hash_sha256(token) if token else "")
         self.pending_approvals[approval_id] = {
-            "token": token,
+            "token": token or "",
+            "token_hash": resolved_hash,
             "pin": pin,
             "client_id": client_id,
             "client_name": client_name,
@@ -151,7 +245,7 @@ class PairingService:
             return None
 
         # Invalidate the token so it cannot be used again
-        token_hash = hash_sha256(req["token"])
+        token_hash = req.get("token_hash") or (hash_sha256(req["token"]) if req.get("token") else "")
         with db_manager.get_session() as session:
             record = (
                 session.query(PairingToken)

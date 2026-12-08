@@ -56,3 +56,30 @@ async def test_pairing_request_and_approval_flow():
         assert status_resp2.status_code == 200
         assert status_resp2.json()["status"] == "approved"
         assert "device_secret" in status_resp2.json()["data"]
+
+
+@pytest.mark.asyncio
+async def test_pin_only_pairing_request_flow():
+    app = create_app()
+    transport = ASGITransport(app=app)
+    pairing_service._failed_attempts.clear()
+    session_info = pairing_service.generate_pairing_session()
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        post_resp = await client.post(
+            "/api/v1/pairing/request",
+            json={
+                "pin": session_info["pin"],
+                "client_name": "PIN Only Phone",
+                "client_id": "phone-pin-only-888",
+                "public_key_pem": "MOCK_KEY",
+            },
+        )
+        assert post_resp.status_code == 200
+        approval_id = post_resp.json()["approval_id"]
+        pairing_service.approve_pairing_request(approval_id)
+
+        status_resp = await client.get(f"/api/v1/pairing/status/{approval_id}")
+        assert status_resp.status_code == 200
+        assert status_resp.json()["status"] == "approved"
+        assert "device_secret" in status_resp.json()["data"]

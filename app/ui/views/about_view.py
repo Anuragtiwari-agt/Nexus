@@ -20,9 +20,9 @@ class AboutView(QWidget):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
 
-        title = QLabel(f"{settings.app_name} Agent")
+        title = QLabel(f"{settings.app_name} Desktop Agent")
         title.setStyleSheet("font-size: 24px; font-weight: 800; color: #38BDF8;")
-        version = QLabel(f"Version {settings.version} (Protocol v{settings.protocol_version})")
+        version = QLabel(f"Desktop Version {settings.version} (Protocol v{settings.protocol_version})")
         version.setStyleSheet("color: #94A3B8; font-size: 14px; font-weight: 500;")
         layout.addWidget(title)
         layout.addWidget(version)
