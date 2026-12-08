@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 96" width="100%" role="img" aria-label="Latest Official Downloads v1.1.0">
+  <defs>
+    <linearGradient id="relBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#181C29"/>
+      <stop offset="50%" stop-color="#222B3A"/>
+      <stop offset="100%" stop-color="#181C29"/>
+    </linearGradient>
+    <linearGradient id="sweep" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#35C5F4" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#35C5F4" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#4ED7A0" stop-opacity="0"/>
+      <animate attributeName="x1" values="-100%;100%" dur="3.5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0%;200%" dur="3.5s" repeatCount="indefinite"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="96" rx="16" fill="url(#relBg)" stroke="#293447" stroke-width="1.5"/>
+  <rect width="1200" height="96" rx="16" fill="url(#sweep)"/>
+  <circle cx="40" cy="48" r="7" fill="#4ED7A0">
+    <animate attributeName="r" values="5;8;5" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;0.45;1" dur="2s" repeatCount="indefinite"/>
+  </circle>
+  <text x="64" y="44" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="22" font-weight="800">
+    OFFICIAL RELEASES &amp; DOWNLOADS — v1.1.0 STABLE
+  </text>
+  <text x="64" y="70" fill="#A1ADC0" font-family="Segoe UI, Roboto, sans-serif" font-size="14">
+    Latest Desktop &amp; Mobile installers always listed first • Signed Android APK • Direct Wi-Fi LAN
+  </text>
+  <rect x="975" y="30" width="190" height="36" rx="18" fill="#35C5F4" fill-opacity="0.16" stroke="#35C5F4"/>
+  <text x="1070" y="53" text-anchor="middle" fill="#35C5F4" font-family="Segoe UI, Roboto, sans-serif" font-size="13" font-weight="700">
+    RECOMMENDED: v1.1.0
+  </text>
+</svg>

@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" role="img" aria-label="NEXUS Remote Desktop and Android Hero Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0D16"/>
+      <stop offset="55%" stop-color="#10121C"/>
+      <stop offset="100%" stop-color="#181C29"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="25%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#35C5F4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#35C5F4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="80%" cy="65%" r="50%">
+      <stop offset="0%" stop-color="#B69CFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#B69CFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#35C5F4"/>
+      <stop offset="50%" stop-color="#4ED7A0"/>
+      <stop offset="100%" stop-color="#B69CFF"/>
+      <animate attributeName="x1" values="-100%;0%;100%" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0%;100%;200%" dur="4s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="cardSurface" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#222B3A"/>
+      <stop offset="100%" stop-color="#181C29"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base Canvas & Glows -->
+  <rect width="1200" height="320" rx="22" fill="url(#bgGrad)"/>
+  <rect width="1200" height="320" rx="22" fill="url(#glowCyan)"/>
+  <rect width="1200" height="320" rx="22" fill="url(#glowViolet)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="21" fill="none" stroke="#293447" stroke-width="1.5"/>
+
+  <!-- Subtle Background Grid -->
+  <g stroke="#293447" stroke-opacity="0.35" stroke-width="1">
+    <line x1="0" y1="80" x2="1200" y2="80"/>
+    <line x1="0" y1="160" x2="1200" y2="160"/>
+    <line x1="0" y1="240" x2="1200" y2="240"/>
+    <line x1="200" y1="0" x2="200" y2="320"/>
+    <line x1="400" y1="0" x2="400" y2="320"/>
+    <line x1="600" y1="0" x2="600" y2="320"/>
+    <line x1="800" y1="0" x2="800" y2="320"/>
+    <line x1="1000" y1="0" x2="1000" y2="320"/>
+  </g>
+
+  <!-- Left Animated Emblem -->
+  <g transform="translate(115, 160)">
+    <circle cx="0" cy="0" r="64" fill="none" stroke="#35C5F4" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 8">
+      <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="18s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="0" cy="0" r="52" fill="#222B3A" stroke="#35C5F4" stroke-width="2" stroke-opacity="0.65"/>
+    <!-- Stylized N Crest -->
+    <path d="M-20 22 L-20 -22 L18 22 L18 -22" fill="none" stroke="#35C5F4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="18" cy="-22" r="5" fill="#4ED7A0">
+      <animate attributeName="r" values="4;6.5;4" dur="2.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0.6;1" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Hero Title & Badges -->
+  <g transform="translate(215, 92)">
+    <rect x="0" y="-26" width="248" height="26" rx="13" fill="#222B3A" stroke="#35C5F4" stroke-opacity="0.45"/>
+    <circle cx="16" cy="-13" r="4.5" fill="#4ED7A0">
+      <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+    <text x="29" y="-9" fill="#A1ADC0" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.8">
+      v1.1.0 STABLE • DIRECT WI-FI LAN
+    </text>
+
+    <text x="0" y="42" fill="#F5F7FF" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="1.5">
+      NEXUS REMOTE
+    </text>
+
+    <rect x="0" y="56" width="420" height="4" rx="2" fill="url(#accentBar)"/>
+
+    <text x="0" y="90" fill="#A1ADC0" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="500">
+      Windows Desktop Host Agent &amp; Android Companion
+    </text>
+    <text x="0" y="118" fill="#69788F" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="500">
+      TLS 1.3 + SHA-256 Pinning  •  1-Tap mDNS + PIN Pairing  •  Zero Cloud Relay
+    </text>
+  </g>
+
+  <!-- Right Live Device Telemetry Visual -->
+  <g transform="translate(770, 56)">
+    <rect x="0" y="0" width="380" height="208" rx="18" fill="url(#cardSurface)" stroke="#293447" stroke-width="1.5"/>
+
+    <!-- Desktop Workstation Icon -->
+    <g transform="translate(250, 44)">
+      <rect x="0" y="0" width="96" height="64" rx="8" fill="#10121C" stroke="#4ED7A0" stroke-width="2"/>
+      <rect x="8" y="8" width="80" height="44" rx="4" fill="#181C29"/>
+      <!-- Animated CPU bars inside desktop monitor -->
+      <rect x="16" y="34" width="10" height="12" rx="2" fill="#35C5F4">
+        <animate attributeName="height" values="10;26;14;10" dur="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="36;20;32;36" dur="2.4s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="32" y="26" width="10" height="20" rx="2" fill="#B69CFF">
+        <animate attributeName="height" values="20;10;28;20" dur="2.1s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="26;36;18;26" dur="2.1s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="48" y="22" width="10" height="24" rx="2" fill="#4ED7A0">
+        <animate attributeName="height" values="24;30;14;24" dur="2.7s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="22;16;32;22" dur="2.7s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="64" y="30" width="10" height="16" rx="2" fill="#FFB547">
+        <animate attributeName="height" values="16;24;12;16" dur="1.9s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="30;22;34;30" dur="1.9s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="34" y="64" width="28" height="8" rx="2" fill="#293447"/>
+      <rect x="22" y="72" width="52" height="5" rx="2.5" fill="#35C5F4" fill-opacity="0.5"/>
+      <text x="48" y="96" text-anchor="middle" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600">Windows PC</text>
+    </g>
+
+    <!-- Android Phone Icon -->
+    <g transform="translate(34, 42)">
+      <rect x="0" y="0" width="54" height="88" rx="10" fill="#10121C" stroke="#35C5F4" stroke-width="2"/>
+      <rect x="5" y="9" width="44" height="68" rx="5" fill="#181C29"/>
+      <circle cx="27" cy="36" r="10" fill="#35C5F4" fill-opacity="0.22" stroke="#35C5F4" stroke-width="1.5"/>
+      <circle cx="27" cy="36" r="3.5" fill="#35C5F4">
+        <animate attributeName="r" values="3;5.5;3" dur="2s" repeatCount="indefinite"/>
+      </circle>
+      <rect x="14" y="56" width="26" height="6" rx="3" fill="#4ED7A0"/>
+      <text x="27" y="106" text-anchor="middle" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600">Android</text>
+    </g>
+
+    <!-- Animated Encrypted Stream Link -->
+    <line x1="98" y1="84" x2="240" y2="84" stroke="#293447" stroke-width="3" stroke-linecap="round"/>
+    <line x1="98" y1="84" x2="240" y2="84" stroke="#35C5F4" stroke-width="3" stroke-dasharray="10 10" stroke-linecap="round">
+      <animate attributeName="stroke-dashoffset" from="40" to="0" dur="1.4s" repeatCount="indefinite"/>
+    </line>
+    <circle cy="84" r="4" fill="#4ED7A0">
+      <animate attributeName="cx" values="102;236;102" dur="2.6s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- Status Strip -->
+    <rect x="24" y="162" width="332" height="28" rx="14" fill="#10121C" stroke="#293447"/>
+    <circle cx="44" cy="176" r="4.5" fill="#4ED7A0">
+      <animate attributeName="opacity" values="1;0.4;1" dur="1.6s" repeatCount="indefinite"/>
+    </circle>
+    <text x="56" y="180" fill="#A1ADC0" font-family="Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600">
+      WSS Encrypted  •  50Hz Input  •  Live Screen &amp; Files
+    </text>
+  </g>
+</svg>
