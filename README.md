@@ -18,7 +18,7 @@
 
 **Direct, encrypted PC-to-phone control over local Wi-Fi — with zero cloud relay in the middle.**
 
-[Download Desktop & Android](#-downloads--releases) • [How It Works](#-direct-wi-fi-architecture) • [Platform Features](#-platform-capabilities) • [Quick Start](#-quick-start-from-source) • [Documentation](#-documentation-index)
+[Download Desktop & Android](#-downloads--releases) • [How It Works](#-direct-wi-fi-architecture) • [Platform Features](#-platform-capabilities) • [Promo Kit](#-sample-advertisement--promo-kit) • [Quick Start](#-quick-start-from-source) • [Documentation](#-documentation-index)
 
 </div>
 
@@ -85,6 +85,16 @@
 | **ZeroConf LAN Advertiser** (`_nexus-remote._tcp.`) with automatic private LAN subnet fallback | **Smart DHCP Auto-Discovery** matches saved PCs by pinned TLS fingerprint if router IP changes |
 | **Win32 Native Control Modules** (`SendInput` mouse/keyboard, JPEG screen capture, window/app launcher, media, clipboard) | **50 Hz Touchpad, Unicode Keyboard, Zoomable Screen Mirror**, sandboxed SAF file browser & 2-step Power Control |
 | **Zero-Trust Defense** (per-device RBAC, 120 req/s token bucket, 60s replay guard, DPAPI secrets, SQLite audit trail) | **Hardware Keystore & `BiometricPrompt`** unlock gate, SHA-256 file checksum verification & foreground service |
+
+---
+
+## 📣 Sample Advertisement & Promo Kit
+
+<div align="center">
+  <img src=".github/assets/nexus-ad-poster.svg" alt="NEXUS Remote Promotional Showcase Poster" width="100%" />
+</div>
+
+> Need ready-to-share launch posts for LinkedIn, X/Twitter, Reddit, Discord, or a 30-second demo video? See [**ADVERTISEMENT.md**](ADVERTISEMENT.md) for the full copy-ready **Sample Advertisement & Launch Promo Kit**.
 
 ---
 
@@ -160,6 +170,7 @@ Nexus/
 | [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md) & [USER_GUIDE.md](USER_GUIDE.md) | Installation, pairing & usage walkthrough |
 | [TEST_REPORT.md](TEST_REPORT.md) & [RELEASE_NOTES.md](RELEASE_NOTES.md) | Automated verification & full changelog |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) & [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | Diagnostics & contributor guide |
+| [ADVERTISEMENT.md](ADVERTISEMENT.md) | Sample project advertisement poster, launch posts & video demo script |
 
 </details>
 
