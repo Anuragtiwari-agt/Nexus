@@ -1,3 +1,5 @@
+<a id="top"></a>
+
 <div align="center">
 
 <img src=".github/assets/nexus-hero.svg" alt="NEXUS Remote — Animated Liquid Glass Hero Banner" width="100%" />
@@ -24,9 +26,18 @@
 
 ---
 
-## 📱 Mobile Screen Demo — Liquid Glass UI
+## 📱 Mobile & 💻 Desktop Application Showcase (GIFs & Video)
 
 > Interactive walkthrough of the **Android Companion (`v2.0.0`)** Liquid Glass interface paired live with the **Windows Desktop Agent (`v2.0.2`)** — showcasing the frosted Telemetry Dashboard, 50 Hz Glass Touchpad, Live Desktop Screen Mirroring, and Sandboxed File Transfer Center.
+
+| 1. Android Application (`v2.0.0` Liquid Glass) | 2. Windows Desktop Application (`v2.0.2` Liquid Glass) |
+| :---: | :---: |
+| <img src=".github/assets/nexus-android-app.gif" alt="NEXUS Remote Android v2.0.0 Application GIF" width="100%" /> | <img src=".github/assets/nexus-desktop-app.gif" alt="NEXUS Remote Desktop v2.0.2 Application GIF" width="100%" /> |
+| **Android 10+ Companion (`APK`):** Dashboard telemetry, 50 Hz touchpad, desktop screen mirror, file manager & security toggles | **Windows 10/11 Host (`PySide6`):** Live sparklines, System Analytics, QR/PIN pairing, Remote Control, Security & Light/Dark glass |
+
+<br/>
+
+### ▶ Full Sample Mobile Screen Video
 
 <div align="center">
   <a href=".github/assets/nexus-mobile-demo.mp4">
@@ -229,3 +240,17 @@ Nexus/
 | [MOBILE_TEST_REPORT.md](mobile/documentation/MOBILE_TEST_REPORT.md) | Android unit & instrumentation test report |
 
 </details>
+
+---
+
+<div align="center">
+
+<img src=".github/assets/nexus-footer.svg" alt="NEXUS Remote Footer Banner" width="100%" />
+
+<br/><br/>
+
+[**⬆ Back to Top**](#top) • [**Latest Release (`v2.0.2`)**](https://github.com/Anuragtiwari-agt/Nexus/releases/tag/v2.0.2) • [**Releases**](https://github.com/Anuragtiwari-agt/Nexus/releases) • [**Issues**](https://github.com/Anuragtiwari-agt/Nexus/issues) • [**License (MIT)**](LICENSE)
+
+<sub>Maintained by [**Anuragtiwari-agt**](https://github.com/Anuragtiwari-agt) • Built with Python, PySide6, FastAPI, Kotlin & Jetpack Compose • Zero cloud relay</sub>
+
+</div>
