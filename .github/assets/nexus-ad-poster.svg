@@ -34,7 +34,7 @@
       <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
     </circle>
     <text x="32" y="19.5" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">
-      OPEN-SOURCE RELEASE • v1.1.0 STABLE
+      OPEN-SOURCE LIQUID GLASS • v2.0.2
     </text>
   </g>
 
