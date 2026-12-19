@@ -6,6 +6,8 @@ import logging
 from typing import Any, Dict, Optional
 from PIL import Image, ImageGrab
 
+from app.core.application_state import app_state
+
 logger = logging.getLogger(__name__)
 
 
@@ -19,6 +21,9 @@ class ScreenCaptureService:
         max_height: int = 720,
     ) -> Dict[str, Any]:
         """Captures active screen, downscales to fit max bounds, and returns Base64 JPEG."""
+        cfg = app_state.get_screen_config()
+        if not cfg.get("enabled", True):
+            raise RuntimeError("Screen mirroring has been disabled by the desktop user.")
         try:
             # Capture full desktop screen
             try:
@@ -42,6 +47,13 @@ class ScreenCaptureService:
             buffer = io.BytesIO()
             screenshot.save(buffer, format="JPEG", quality=quality, optimize=True)
             encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+            size_bytes = len(buffer.getvalue())
+            from datetime import datetime, timezone
+            app_state.update_screen_config(
+                last_capture_at=datetime.now(timezone.utc).isoformat(),
+                last_size_bytes=size_bytes,
+                resolution=f"{screenshot.width}x{screenshot.height}",
+            )
 
             return {
                 "width": screenshot.width,
@@ -50,7 +62,7 @@ class ScreenCaptureService:
                 "original_height": orig_h,
                 "format": "jpeg",
                 "quality": quality,
-                "size_bytes": len(buffer.getvalue()),
+                "size_bytes": size_bytes,
                 "image_base64": encoded,
             }
         except Exception as e:

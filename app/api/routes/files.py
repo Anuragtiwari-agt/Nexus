@@ -8,6 +8,8 @@ from fastapi import APIRouter, Header, HTTPException, Query, UploadFile, File
 from fastapi.responses import StreamingResponse
 
 from app.config import settings
+from app.core.application_state import app_state
+from app.core.event_manager import event_manager
 from app.database.database import db_manager
 from app.database.models import PairedDevice
 from app.database.repositories.device_repo import DeviceRepository
@@ -85,10 +87,46 @@ async def download_file(
         )
         raise HTTPException(status_code=403 if not safe else 404, detail=reason or "File not found.")
 
+    file_size = file_path.stat().st_size
+    transfer_id = app_state.record_transfer(
+        direction="download",
+        filename=file_path.name,
+        path=str(file_path),
+        total_bytes=file_size,
+        transferred_bytes=0,
+        status="IN_PROGRESS",
+    )
+
     def iterfile():
-        with open(file_path, mode="rb") as f:
-            while chunk := f.read(64 * 1024):
-                yield chunk
+        sent = 0
+        try:
+            with open(file_path, mode="rb") as f:
+                while chunk := f.read(64 * 1024):
+                    sent += len(chunk)
+                    yield chunk
+            app_state.record_transfer(
+                direction="download",
+                filename=file_path.name,
+                path=str(file_path),
+                total_bytes=file_size,
+                transferred_bytes=sent,
+                status="COMPLETED",
+                transfer_id=transfer_id,
+            )
+            app_state.add_notification("Download Completed", f"Sent {file_path.name} to mobile client.", "info")
+            event_manager.publish("transfer_completed", direction="download", filename=file_path.name)
+        except Exception as exc:
+            app_state.record_transfer(
+                direction="download",
+                filename=file_path.name,
+                path=str(file_path),
+                total_bytes=file_size,
+                transferred_bytes=sent,
+                status="FAILED",
+                transfer_id=transfer_id,
+                error=str(exc),
+            )
+            raise
 
     audit_logger.log(
         category="FILE",
@@ -96,7 +134,7 @@ async def download_file(
         status="SUCCESS",
         client_ip="remote",
         device_id=x_device_id,
-        details={"path": str(file_path), "size": file_path.stat().st_size},
+        details={"path": str(file_path), "size": file_size},
     )
 
     return StreamingResponse(
@@ -104,7 +142,7 @@ async def download_file(
         media_type="application/octet-stream",
         headers={
             "Content-Disposition": f'attachment; filename="{file_path.name}"',
-            "Content-Length": str(file_path.stat().st_size),
+            "Content-Length": str(file_size),
         },
     )
 
@@ -161,6 +199,16 @@ async def upload_file(
         device_id=x_device_id,
         details={"path": str(final_dest), "size": bytes_written, "sha256": computed_hash},
     )
+    app_state.record_transfer(
+        direction="upload",
+        filename=safe_filename,
+        path=str(final_dest),
+        total_bytes=bytes_written,
+        transferred_bytes=bytes_written,
+        status="COMPLETED",
+    )
+    app_state.add_notification("Upload Received", f"Received {safe_filename} into {dir_path.name}.", "success")
+    event_manager.publish("transfer_completed", direction="upload", filename=safe_filename)
 
     return {
         "status": "success",

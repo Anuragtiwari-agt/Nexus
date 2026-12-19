@@ -9,22 +9,24 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,14 +34,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,21 +52,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nexusremote.core.components.ConnectionStatusIndicator
 import com.nexusremote.core.components.EmptyState
 import com.nexusremote.core.components.ErrorState
+import com.nexusremote.core.components.GlassButton
+import com.nexusremote.core.components.GlassButtonVariant
+import com.nexusremote.core.components.GlassCard
+import com.nexusremote.core.components.GlassFilterChip
+import com.nexusremote.core.components.GlassIconCapsule
+import com.nexusremote.core.components.GlassStatusIndicator
+import com.nexusremote.core.components.GlassTier
 import com.nexusremote.core.components.NexusLoadingState
 import com.nexusremote.core.components.rememberHapticTrigger
-import com.nexusremote.core.theme.NexusTheme
+import com.nexusremote.core.theme.GlassTheme
+import com.nexusremote.core.theme.LocalGlassNavBottomPadding
 import com.nexusremote.domain.models.ConnectionState
 import kotlinx.coroutines.delay
 
@@ -86,7 +97,8 @@ fun ScreenMirrorScreen(
     val error by viewModel.error.collectAsStateWithLifecycle()
     val notice by viewModel.screenshotNotice.collectAsStateWithLifecycle()
 
-    val colors = NexusTheme.colors
+    val tokens = GlassTheme.tokens
+    val bottomClearance = LocalGlassNavBottomPadding.current
     val haptics = rememberHapticTrigger()
 
     var isLandscape by remember { mutableStateOf(false) }
@@ -118,19 +130,25 @@ fun ScreenMirrorScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF07090F)),
+            .background(Color(0xFF060913)),
     ) {
-        // Remote Desktop Viewport (minimal overlays)
+        // Immersive Fullscreen Desktop Stream Viewport
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             if (connState !is ConnectionState.Connected) {
-                EmptyState(
-                    title = "Mirror Disconnected",
-                    subtitle = "Connect to a paired Windows host from Dashboard or Devices to stream the desktop.",
-                    icon = Icons.Default.Cast,
-                )
+                GlassCard(
+                    modifier = Modifier.padding(24.dp),
+                    tier = GlassTier.PRIMARY,
+                    accentGlow = tokens.primaryAccent,
+                ) {
+                    EmptyState(
+                        title = "Mirror Disconnected",
+                        subtitle = "Connect to a paired Windows host from Dashboard or Devices to stream the desktop.",
+                        icon = Icons.Default.Cast,
+                    )
+                }
             } else {
                 val bmp = bitmap
                 val meta = frame
@@ -187,8 +205,12 @@ fun ScreenMirrorScreen(
                         lastTapIndicator?.let { tap ->
                             Canvas(modifier = Modifier.fillMaxSize()) {
                                 drawCircle(
-                                    color = colors.primaryAccent.copy(alpha = 0.45f),
-                                    radius = 44f,
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(tokens.primaryAccent.copy(alpha = 0.55f), Color.Transparent),
+                                        center = tap,
+                                        radius = 48f,
+                                    ),
+                                    radius = 48f,
                                     center = tap,
                                 )
                             }
@@ -198,78 +220,120 @@ fun ScreenMirrorScreen(
             }
         }
 
-        // Translucent Floating HUD Header
+        // Minimal Translucent Floating Glass Capsule HUD (top)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = colors.secondaryBackground.copy(alpha = 0.88f),
-                tonalElevation = 6.dp,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Stream status & resolution capsule
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .clip(RoundedCornerShape(50))
+                        .background(tokens.floatingBarTint)
+                        .border(1.dp, tokens.borderBright, RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (onBack != null) {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                            }
-                        }
-                        Column(modifier = Modifier.padding(start = 4.dp)) {
-                            Text("Screen Mirror", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = frame?.let { "${it.width}x${it.height} • ${latencyMs}ms" } ?: viewModel.transportKind.displayName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.secondaryText,
-                            )
-                        }
+                    if (onBack != null) {
+                        GlassIconCapsule(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            onClick = onBack,
+                            modifier = Modifier.size(30.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                     }
+                    GlassStatusIndicator(state = connState, compactDotOnly = true)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = if (isPaused) "Paused" else "Live Mirror",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.textPrimary,
+                        )
+                        Text(
+                            text = frame?.let { "${it.width}×${it.height} • ${latencyMs}ms" }
+                                ?: viewModel.transportKind.displayName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tokens.textSecondary,
+                        )
+                    }
+                }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ConnectionStatusIndicator(state = connState)
-                        IconButton(onClick = { viewModel.togglePause() }) {
-                            Icon(if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause, contentDescription = "Pause/Resume")
-                        }
-                        IconButton(onClick = { showQualitySheet = !showQualitySheet }) {
-                            Icon(Icons.Default.Tune, contentDescription = "Quality & FPS")
-                        }
-                        IconButton(onClick = { viewModel.saveScreenshotToGallery() }) {
-                            Icon(Icons.Default.CameraAlt, contentDescription = "Screenshot")
-                        }
-                        IconButton(onClick = { isLandscape = !isLandscape }) {
-                            Icon(Icons.Default.Fullscreen, contentDescription = "Landscape Fullscreen")
-                        }
-                    }
+                // Floating glass action capsules (Pause, Quality, Screenshot, Fullscreen)
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(tokens.floatingBarTint)
+                        .border(1.dp, tokens.borderBright, RoundedCornerShape(50))
+                        .padding(horizontal = 6.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    GlassIconCapsule(
+                        icon = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                        contentDescription = "Pause/Resume",
+                        active = isPaused,
+                        onClick = { viewModel.togglePause() },
+                        modifier = Modifier.size(34.dp),
+                    )
+                    GlassIconCapsule(
+                        icon = Icons.Default.Tune,
+                        contentDescription = "Quality & FPS",
+                        active = showQualitySheet,
+                        onClick = { showQualitySheet = !showQualitySheet },
+                        modifier = Modifier.size(34.dp),
+                    )
+                    GlassIconCapsule(
+                        icon = Icons.Default.CameraAlt,
+                        contentDescription = "Screenshot",
+                        onClick = { viewModel.saveScreenshotToGallery() },
+                        modifier = Modifier.size(34.dp),
+                    )
+                    GlassIconCapsule(
+                        icon = if (isLandscape) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
+                        contentDescription = "Fullscreen",
+                        active = isLandscape,
+                        onClick = { isLandscape = !isLandscape },
+                        modifier = Modifier.size(34.dp),
+                    )
                 }
             }
 
             AnimatedVisibility(visible = showQualitySheet, enter = fadeIn(tween(180)), exit = fadeOut(tween(150))) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = colors.cardBackground.copy(alpha = 0.94f),
-                    tonalElevation = 6.dp,
+                GlassCard(
+                    tier = GlassTier.PRIMARY,
+                    shape = RoundedCornerShape(22.dp),
+                    accentGlow = tokens.primaryAccent,
+                    contentPadding = PaddingValues(14.dp),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Stream Quality & Resolution", style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(Triple("Low (480p)", 45, 854), Triple("Med (720p)", 70, 1280), Triple("High (1080p)", 85, 1920)).forEach { (lbl, q, w) ->
-                                FilterChip(selected = quality == q, onClick = { viewModel.setQualityPreset(q, w) }, label = { Text(lbl) })
-                            }
+                    Text("Stream Quality & Resolution", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(Triple("480p", 45, 854), Triple("720p", 70, 1280), Triple("1080p", 85, 1920)).forEach { (lbl, q, w) ->
+                            GlassFilterChip(
+                                selected = quality == q,
+                                onClick = { viewModel.setQualityPreset(q, w) },
+                                label = lbl,
+                            )
                         }
-                        Text("Target Frame Rate ($frameRate FPS)", style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(5, 10, 15).forEach { fps ->
-                                FilterChip(selected = frameRate == fps, onClick = { viewModel.setTargetFrameRate(fps) }, label = { Text("${fps} FPS") })
-                            }
+                    }
+                    Text("Target Frame Rate ($frameRate FPS)", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(5, 10, 15).forEach { fps ->
+                            GlassFilterChip(
+                                selected = frameRate == fps,
+                                onClick = { viewModel.setTargetFrameRate(fps) },
+                                label = "$fps FPS",
+                            )
                         }
                     }
                 }
@@ -277,9 +341,31 @@ fun ScreenMirrorScreen(
 
             error?.let { ErrorState(message = it, onRetry = { viewModel.clearNotices() }) }
             notice?.let {
-                Surface(shape = RoundedCornerShape(14.dp), color = colors.success.copy(alpha = 0.16f)) {
-                    Text(it, color = colors.success, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
+                GlassCard(
+                    tier = GlassTier.SUBTLE,
+                    shape = RoundedCornerShape(16.dp),
+                    accentGlow = tokens.success,
+                    contentPadding = PaddingValues(10.dp),
+                ) {
+                    Text(it, color = tokens.success, style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+        }
+
+        // Minimal bottom-end Disconnect glass capsule when connected (doesn't obstruct viewport)
+        if (connState is ConnectionState.Connected) {
+            GlassButton(
+                onClick = { viewModel.disconnect() },
+                variant = GlassButtonVariant.DESTRUCTIVE,
+                shape = RoundedCornerShape(50),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 14.dp, bottom = bottomClearance),
+            ) {
+                Icon(Icons.Default.LinkOff, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Disconnect", style = MaterialTheme.typography.labelMedium)
             }
         }
     }

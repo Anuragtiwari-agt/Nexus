@@ -16,6 +16,7 @@ from app.api.schemas.protocol import (
 )
 from app.config import settings
 from app.core.application_state import app_state
+from app.core.event_manager import event_manager
 from app.database.database import db_manager
 from app.database.models import PairedDevice
 from app.database.repositories.device_repo import DeviceRepository
@@ -33,8 +34,10 @@ class WebSocketConnectionManager:
         self.active_connections: Dict[WebSocket, Dict[str, Any]] = {}
         self.telemetry_subscribers: Set[WebSocket] = set()
         self._lock = asyncio.Lock()
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
 
     async def connect(self, websocket: WebSocket) -> None:
+        self._loop = asyncio.get_running_loop()
         await websocket.accept()
         async with self._lock:
             self.active_connections[websocket] = {
@@ -55,6 +58,11 @@ class WebSocketConnectionManager:
 
         if conn_info and conn_info.get("session_id"):
             session_id = conn_info["session_id"]
+            dev = conn_info.get("device")
+            dev_name = dev.device_name if dev else (conn_info.get("device_id") or "Mobile Client")
+            app_state.remove_session(session_id)
+            app_state.add_notification("Session Disconnected", f"{dev_name} disconnected.", "warning")
+            event_manager.publish("session_disconnected", session_id=session_id, device_name=dev_name)
             try:
                 with db_manager.get_session() as db_session:
                     repo = SessionRepository(db_session)
@@ -126,6 +134,7 @@ class WebSocketConnectionManager:
                 stale_info = self.active_connections.pop(stale_ws, None)
                 self.telemetry_subscribers.discard(stale_ws)
                 if stale_info and stale_info.get("session_id"):
+                    app_state.remove_session(stale_info["session_id"])
                     try:
                         SessionRepository(db_session).close(stale_info["session_id"])
                     except Exception:
@@ -154,6 +163,21 @@ class WebSocketConnectionManager:
                     )
 
             audit_logger.log_auth_success(client_ip, device_id, device.device_name)
+            app_state.upsert_session(
+                session_id=session_id,
+                device_id=device_id,
+                device_name=device.device_name,
+                client_ip=client_ip,
+                permissions=device.get_permissions(),
+            )
+            app_state.add_notification("Remote Session Started", f"{device.device_name} connected from {client_ip}.", "success")
+            event_manager.publish(
+                "session_started",
+                session_id=session_id,
+                device_id=device_id,
+                device_name=device.device_name,
+                client_ip=client_ip,
+            )
 
             return CommandResponseEnvelope(
                 protocol_version=envelope.protocol_version,
@@ -182,6 +206,43 @@ class WebSocketConnectionManager:
 
     async def send_response(self, websocket: WebSocket, response: CommandResponseEnvelope) -> None:
         await websocket.send_text(response.model_dump_json())
+
+    async def _close_matching(self, session_id: Optional[str] = None) -> int:
+        targets = [
+            ws
+            for ws, info in list(self.active_connections.items())
+            if session_id is None or info.get("session_id") == session_id
+        ]
+        closed = 0
+        for ws in targets:
+            try:
+                await ws.close(code=4001, reason="Disconnected by desktop administrator")
+                closed += 1
+            except Exception:
+                pass
+            await self.disconnect(ws)
+        return closed
+
+    def disconnect_session_sync(self, session_id: str) -> None:
+        app_state.remove_session(session_id)
+        try:
+            with db_manager.get_session() as db_session:
+                SessionRepository(db_session).close(session_id)
+        except Exception:
+            pass
+        if self._loop and self._loop.is_running():
+            asyncio.run_coroutine_threadsafe(self._close_matching(session_id), self._loop)
+
+    def disconnect_all_sessions_sync(self) -> None:
+        for s in app_state.get_active_sessions():
+            app_state.remove_session(s["session_id"])
+        try:
+            with db_manager.get_session() as db_session:
+                SessionRepository(db_session).close_all()
+        except Exception:
+            pass
+        if self._loop and self._loop.is_running():
+            asyncio.run_coroutine_threadsafe(self._close_matching(None), self._loop)
 
 
 connection_manager = WebSocketConnectionManager()

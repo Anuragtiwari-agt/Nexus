@@ -14,13 +14,9 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,12 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nexusremote.core.components.ConnectionStatusPill
-import com.nexusremote.core.components.NexusCard
+import com.nexusremote.core.components.GlassButton
+import com.nexusremote.core.components.GlassButtonVariant
+import com.nexusremote.core.components.GlassCard
+import com.nexusremote.core.components.GlassFloatingToolbar
+import com.nexusremote.core.components.GlassStatusIndicator
+import com.nexusremote.core.components.GlassTier
 import com.nexusremote.core.components.NexusConfirmDialog
 import com.nexusremote.core.components.NexusErrorBanner
-import com.nexusremote.core.components.NexusTopBar
-import com.nexusremote.core.theme.NexusTheme
+import com.nexusremote.core.theme.GlassTheme
 import com.nexusremote.domain.models.ConnectionState
 
 @Composable
@@ -44,47 +43,55 @@ fun PowerControlScreen(
 ) {
     val connState by viewModel.connectionState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val tokens = GlassTheme.tokens
     val targetPcName = (connState as? ConnectionState.Connected)?.computerName ?: "No PC Connected"
     val isConnected = connState is ConnectionState.Connected
 
-    Scaffold(
-        topBar = {
-            NexusTopBar(
-                title = "Power Management",
-                onBack = onBack,
-                actions = { ConnectionStatusPill(state = connState, modifier = Modifier.padding(end = 12.dp)) },
-            )
-        },
-    ) { padding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        GlassFloatingToolbar(
+            title = "Power Management",
+            subtitle = "Challenge-Verified Workstation Power",
+            onBack = onBack,
+            actions = { GlassStatusIndicator(state = connState) },
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
-                Text("TARGET WORKSTATION", style = MaterialTheme.typography.labelMedium, color = NexusTheme.colors.secondaryText)
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.PRIMARY,
+                accentGlow = tokens.primaryAccent,
+            ) {
+                Text("TARGET WORKSTATION", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(targetPcName, style = MaterialTheme.typography.titleLarge)
+                Text(targetPcName, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     "Destructive commands use a 15-second single-use challenge handshake verified by the host.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NexusTheme.colors.secondaryText,
+                    color = tokens.textSecondary,
                 )
             }
 
             when (val s = uiState) {
                 is PowerUiState.Executing -> {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Text(s.action, style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = tokens.primaryAccent)
+                    Text(s.action, style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
                 }
                 is PowerUiState.ResultMessage -> {
                     if (s.isError) {
                         NexusErrorBanner(message = s.message, onRetry = { viewModel.dismissDialog() })
                     } else {
-                        NexusCard(modifier = Modifier.fillMaxWidth()) {
-                            Text(s.message, color = NexusTheme.colors.success, style = MaterialTheme.typography.titleMedium)
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            tier = GlassTier.SECONDARY,
+                            accentGlow = tokens.success,
+                        ) {
+                            Text(s.message, color = tokens.success, style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
@@ -92,18 +99,24 @@ fun PowerControlScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
+                GlassButton(
                     onClick = { viewModel.lockWorkstation() },
                     enabled = isConnected,
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    variant = GlassButtonVariant.PRIMARY,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
                 ) {
                     Icon(Icons.Default.Lock, contentDescription = null)
                     Text("  Lock PC")
                 }
-                OutlinedButton(
+                GlassButton(
                     onClick = { viewModel.sleepWorkstation() },
                     enabled = isConnected,
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    variant = GlassButtonVariant.OUTLINE,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
                 ) {
                     Icon(Icons.Default.Bedtime, contentDescription = null)
                     Text("  Sleep")
@@ -111,35 +124,43 @@ fun PowerControlScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
+                GlassButton(
                     onClick = { viewModel.requestDestructivePower("restart") },
                     enabled = isConnected,
-                    colors = ButtonDefaults.buttonColors(containerColor = NexusTheme.colors.warning),
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    variant = GlassButtonVariant.PRIMARY,
+                    accentColor = tokens.warning,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
                 ) {
                     Icon(Icons.Default.RestartAlt, contentDescription = null)
                     Text("  Restart")
                 }
-                Button(
+                GlassButton(
                     onClick = { viewModel.requestDestructivePower("shutdown") },
                     enabled = isConnected,
-                    colors = ButtonDefaults.buttonColors(containerColor = NexusTheme.colors.danger),
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    variant = GlassButtonVariant.DESTRUCTIVE,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp),
                 ) {
                     Icon(Icons.Default.PowerSettingsNew, contentDescription = null)
                     Text("  Shutdown")
                 }
             }
 
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.SUBTLE,
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = NexusTheme.colors.secondaryText)
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = tokens.textMuted)
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Log Off Windows User", style = MaterialTheme.typography.titleMedium, color = NexusTheme.colors.secondaryText)
+                        Text("Log Off Windows User", style = MaterialTheme.typography.titleMedium, color = tokens.textSecondary)
                         Text(
                             "Unsupported by Desktop Agent v1.0.0 (`power.logoff` is not exposed in bootstrap.py).",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = NexusTheme.colors.secondaryText,
+                            color = tokens.textMuted,
                         )
                     }
                 }

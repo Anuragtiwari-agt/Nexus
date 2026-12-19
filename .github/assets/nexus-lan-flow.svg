@@ -13,8 +13,8 @@
   <g transform="translate(36, 36)">
     <rect width="310" height="148" rx="16" fill="#222B3A" stroke="#35C5F4" stroke-width="1.8"/>
     <text x="24" y="38" fill="#35C5F4" font-family="Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" letter-spacing="1">MOBILE CONTROLLER</text>
-    <text x="24" y="66" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="22" font-weight="700">Android App (v1.1.0)</text>
-    <text x="24" y="96" fill="#A1ADC0" font-family="Segoe UI, Roboto, sans-serif" font-size="13">• Jetpack Compose + Material 3 Expressive</text>
+    <text x="24" y="66" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="22" font-weight="700">Android App (v2.0.0)</text>
+    <text x="24" y="96" fill="#A1ADC0" font-family="Segoe UI, Roboto, sans-serif" font-size="13">• Jetpack Compose Liquid Glass UI</text>
     <text x="24" y="118" fill="#A1ADC0" font-family="Segoe UI, Roboto, sans-serif" font-size="13">• Keystore Credentials + Fingerprint Pin</text>
   </g>
 
@@ -55,7 +55,7 @@
   <g transform="translate(854, 36)">
     <rect width="310" height="148" rx="16" fill="#222B3A" stroke="#4ED7A0" stroke-width="1.8"/>
     <text x="24" y="38" fill="#4ED7A0" font-family="Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" letter-spacing="1">WINDOWS HOST AGENT</text>
-    <text x="24" y="66" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="22" font-weight="700">Desktop App (v1.1.0)</text>
+    <text x="24" y="66" fill="#F5F7FF" font-family="Segoe UI, Roboto, sans-serif" font-size="22" font-weight="700">Desktop App (v2.0.2)</text>
     <text x="24" y="96" fill="#A1ADC0" font-family="Segoe UI, Roboto, sans-serif" font-size="13">• Embedded FastAPI + Uvicorn TLS Server</text>
     <text x="24" y="118" fill="#A1ADC0" font-family="Segoe UI, Roboto, sans-serif" font-size="13">• Win32 Input, Sandboxed Files, RBAC, DPAPI</text>
   </g>

@@ -1,243 +1,298 @@
-"""Device Pairing View with live QR code, 6-digit PIN, and approval controls."""
+"""Device Pairing View with Liquid Glass QR Card, 6-Digit PIN, and Approval Queue."""
 
 import io
-from datetime import datetime, timezone
-import qrcode
-from PIL import Image
+import socket
 
-from PySide6.QtCore import Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QPixmap, QImage
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication,
-    QWidget,
-    QVBoxLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
-    QPushButton,
-    QFrame,
-    QMessageBox,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
 )
+import qrcode
 
 from app.core.event_manager import event_manager
-from app.security.pairing import pairing_service
+from app.security.pairing import get_all_local_ips, pairing_service
+from app.ui.styles.glass_theme import GlassLevel, glass_theme
+from app.ui.widgets import GlassButton, GlassCard, GlassStatusIndicator
 
 
 class PairingView(QWidget):
-    """Generates QR codes, ephemeral PINs, and handles pairing approvals."""
+    """Generates dynamic QR payloads and 6-digit PINs, plus real-time pairing approval queue."""
 
     approval_requested_signal = Signal(str, str, str, str)
     pairing_attention_needed = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.remaining_seconds = 180
-        self.current_session_info = None
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self._current_session = None
+        self._remaining_seconds = 0
+        self._qr_payload = ""
 
         self._init_ui()
-
-        # Marshal background Uvicorn HTTP pairing events safely onto the Qt GUI main thread
-        self.approval_requested_signal.connect(
-            self._add_approval_item_main_thread,
-            Qt.ConnectionType.QueuedConnection,
-        )
-
-        # Countdown timer
-        self.countdown_timer = QTimer(self)
-        self.countdown_timer.timeout.connect(self._on_tick)
-
-        # Subscribe to pairing approval requests from API
-        event_manager.subscribe("pairing_approval_requested", self.on_approval_requested)
-
-        # Generate first pairing session
         self.refresh_pairing_session()
 
-    def _init_ui(self):
-        main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(24, 24, 24, 24)
-        main_layout.setSpacing(20)
-
-        # Header
-        header = QVBoxLayout()
-        title = QLabel("Device Pairing")
-        title.setStyleSheet("font-size: 22px; font-weight: 700; color: #F8FAFC;")
-        subtitle = QLabel("Scan this QR code or enter the 6-digit PIN on the NEXUS Mobile App")
-        subtitle.setStyleSheet("color: #94A3B8; font-size: 13px;")
-        header.addWidget(title)
-        header.addWidget(subtitle)
-        main_layout.addLayout(header)
-
-        # Main Pairing Card Frame
-        card_frame = QFrame()
-        card_frame.setStyleSheet(
-            "background-color: #1A2433; border: 1px solid #2A3B4E; border-radius: 12px; padding: 24px;"
-        )
-        card_layout = QHBoxLayout(card_frame)
-        card_layout.setSpacing(32)
-
-        # Left Column: QR Code Display
-        qr_box = QVBoxLayout()
-        self.qr_label = QLabel()
-        self.qr_label.setFixedSize(220, 220)
-        self.qr_label.setStyleSheet("background-color: #ffffff; border-radius: 8px; padding: 10px;")
-        self.qr_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        qr_box.addWidget(self.qr_label, alignment=Qt.AlignmentFlag.AlignCenter)
-
-        qr_btn_row = QHBoxLayout()
-        self.refresh_btn = QPushButton("Refresh QR / PIN")
-        self.refresh_btn.setProperty("class", "secondary-btn")
-        self.refresh_btn.clicked.connect(self.refresh_pairing_session)
-        qr_btn_row.addWidget(self.refresh_btn)
-
-        self.copy_code_btn = QPushButton("Copy Code")
-        self.copy_code_btn.setProperty("class", "secondary-btn")
-        self.copy_code_btn.clicked.connect(self._copy_pairing_payload)
-        qr_btn_row.addWidget(self.copy_code_btn)
-
-        qr_box.addLayout(qr_btn_row)
-        card_layout.addLayout(qr_box)
-
-        # Right Column: 6-Digit PIN, Expiry, and Details
-        info_box = QVBoxLayout()
-        info_box.setSpacing(12)
-
-        pin_label_title = QLabel("TEMPORARY PAIRING PIN")
-        pin_label_title.setStyleSheet("color: #94A3B8; font-size: 12px; font-weight: 600; letter-spacing: 1px;")
-        info_box.addWidget(pin_label_title)
-
-        self.pin_display = QLabel("000000")
-        self.pin_display.setStyleSheet(
-            "font-size: 42px; font-weight: 800; color: #38BDF8; letter-spacing: 8px; font-family: monospace;"
-        )
-        info_box.addWidget(self.pin_display)
-
-        self.timer_label = QLabel("Expires in: 180s")
-        self.timer_label.setStyleSheet("color: #F59E0B; font-size: 13px; font-weight: 600;")
-        info_box.addWidget(self.timer_label)
-
-        details_box = QVBoxLayout()
-        self.lan_ip_label = QLabel("LAN IP: Detecting...")
-        self.lan_ip_label.setStyleSheet("color: #F8FAFC; font-size: 13px; font-weight: 600;")
-        self.lan_ip_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.fps_label = QLabel("TLS Fingerprint: Detecting...")
-        self.fps_label.setStyleSheet("color: #94A3B8; font-size: 11px; font-family: monospace;")
-        self.fps_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        pin_hint = QLabel("Quick Connect: Tap your PC in the Mobile App and enter only the 6-digit PIN.")
-        pin_hint.setStyleSheet("color: #4ED7A0; font-size: 12px;")
-        pin_hint.setWordWrap(True)
-
-        details_box.addWidget(self.lan_ip_label)
-        details_box.addWidget(self.fps_label)
-        details_box.addWidget(pin_hint)
-        info_box.addLayout(details_box)
-
-        info_box.addStretch()
-        card_layout.addLayout(info_box)
-
-        main_layout.addWidget(card_frame)
-
-        # Pending Approvals Container Frame
-        self.pending_frame = QFrame()
-        self.pending_frame.setStyleSheet(
-            "background-color: #1A2433; border: 1px solid #F59E0B; border-radius: 8px; padding: 16px;"
-        )
-        self.pending_layout = QVBoxLayout(self.pending_frame)
-        self.pending_title = QLabel("Incoming Pairing Requests Awaiting Authorization")
-        self.pending_title.setStyleSheet("color: #F59E0B; font-weight: 700; font-size: 14px;")
-        self.pending_layout.addWidget(self.pending_title)
-        self.pending_frame.setVisible(False)
-
-        main_layout.addWidget(self.pending_frame)
-        main_layout.addStretch()
-
-    def refresh_pairing_session(self):
-        session_info = pairing_service.generate_pairing_session()
-        self.current_session_info = session_info
-
-        # Update PIN display
-        self.pin_display.setText(session_info["pin"])
-        self.remaining_seconds = session_info["ttl_seconds"]
-        self.timer_label.setStyleSheet("color: #F59E0B; font-size: 13px; font-weight: 600;")
-        self.timer_label.setText(f"Expires in: {self.remaining_seconds}s")
-        self.lan_ip_label.setText(f"Host LAN IP: {session_info['lan_ip']}:{session_info['port']}")
-        self.fps_label.setText(f"Fingerprint: {session_info['fingerprint'][:26]}...")
-
-        # Render QR Code
-        qr = qrcode.QRCode(
-            version=1,
-            error_correction=qrcode.constants.ERROR_CORRECT_M,
-            box_size=6,
-            border=2,
-        )
-        qr.add_data(session_info["qr_payload"])
-        qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
-
-        buffer = io.BytesIO()
-        img.save(buffer, format="PNG")
-        qimage = QImage.fromData(buffer.getvalue())
-        pixmap = QPixmap.fromImage(qimage)
-        self.qr_label.setPixmap(pixmap.scaled(200, 200, Qt.AspectRatioMode.KeepAspectRatio))
-
-        self.countdown_timer.stop()
+        self.countdown_timer = QTimer(self)
+        self.countdown_timer.timeout.connect(self._on_tick)
         self.countdown_timer.start(1000)
 
+        self.approval_requested_signal.connect(self._add_approval_item_main_thread)
+        event_manager.subscribe(
+            "pairing_approval_requested",
+            lambda payload: self.approval_requested_signal.emit(
+                payload["approval_id"],
+                payload["client_name"],
+                payload["client_id"],
+                payload["client_ip"],
+            ),
+        )
+
+    def _init_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        layout.setContentsMargins(6, 6, 10, 16)
+        layout.setSpacing(14)
+
+        p = glass_theme.palette
+
+        # Header Card
+        hdr_card = GlassCard(level=GlassLevel.ELEVATED, radius=18, accent_color=p.primary_accent)
+        hdr = QHBoxLayout(hdr_card)
+        hdr.setContentsMargins(18, 14, 18, 14)
+
+        txt = QVBoxLayout()
+        title = QLabel("Device Pairing & Zero-Trust Approval")
+        title.setStyleSheet(f"font-size: 20px; font-weight: 700; color: {p.text_primary}; background: transparent;")
+        sub = QLabel(
+            "Scan the dynamic QR code or enter the temporary 6-digit PIN from your Android device. "
+            "Every new device requires your explicit approval."
+        )
+        sub.setStyleSheet(f"font-size: 12px; color: {p.text_secondary}; background: transparent;")
+        txt.addWidget(title)
+        txt.addWidget(sub)
+        hdr.addLayout(txt, stretch=1)
+
+        self.ttl_pill = GlassStatusIndicator("EXPIRING IN 180s", "success")
+        hdr.addWidget(self.ttl_pill)
+        layout.addWidget(hdr_card)
+
+        # Main Two-Column Pairing Split
+        body = QHBoxLayout()
+        body.setSpacing(14)
+
+        # Left: Liquid Glass QR Code Container
+        qr_card = GlassCard(level=GlassLevel.STANDARD, radius=20, accent_color=p.primary_accent)
+        qr_card.setMinimumWidth(330)
+        ql = QVBoxLayout(qr_card)
+        ql.setContentsMargins(20, 20, 20, 20)
+        ql.setSpacing(12)
+        ql.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        ql_title = QLabel("DYNAMIC PAIRING QR CODE")
+        ql_title.setStyleSheet(
+            f"font-size: 11px; font-weight: 700; letter-spacing: 0.9px; color: {p.primary_accent}; background: transparent;"
+        )
+        ql_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ql.addWidget(ql_title)
+
+        self.qr_label = QLabel()
+        self.qr_label.setFixedSize(230, 230)
+        self.qr_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.qr_label.setStyleSheet(
+            "background-color: #FFFFFF; border-radius: 16px; padding: 10px; border: 2px solid rgba(67, 200, 255, 0.45);"
+        )
+        ql.addWidget(self.qr_label, alignment=Qt.AlignmentFlag.AlignCenter)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
+        self.btn_refresh = GlassButton("Generate New Code", variant="primary")
+        self.btn_refresh.clicked.connect(self.refresh_pairing_session)
+        self.btn_copy = GlassButton("Copy QR JSON", variant="secondary")
+        self.btn_copy.clicked.connect(self._copy_pairing_payload)
+        btn_row.addWidget(self.btn_refresh)
+        btn_row.addWidget(self.btn_copy)
+        ql.addLayout(btn_row)
+        body.addWidget(qr_card)
+
+        # Right: PIN + Network Fingerprint + Pending Queue
+        right = QVBoxLayout()
+        right.setSpacing(14)
+
+        pin_card = GlassCard(level=GlassLevel.STANDARD, radius=20, accent_color=p.secondary_accent)
+        pl = QVBoxLayout(pin_card)
+        pl.setContentsMargins(20, 18, 20, 18)
+        pl.setSpacing(10)
+
+        pin_hdr = QHBoxLayout()
+        pin_lbl = QLabel("TEMPORARY PAIRING PIN")
+        pin_lbl.setStyleSheet(
+            f"font-size: 11px; font-weight: 700; letter-spacing: 0.9px; color: {p.secondary_accent}; background: transparent;"
+        )
+        pin_hdr.addWidget(pin_lbl)
+        pin_hdr.addStretch()
+        self.ttl_label = QLabel("Expires in 180s")
+        self.ttl_label.setStyleSheet(f"font-size: 12px; font-weight: 600; color: {p.text_secondary}; background: transparent;")
+        pin_hdr.addWidget(self.ttl_label)
+        pl.addLayout(pin_hdr)
+
+        self.pin_display = QLabel("000000")
+        self.pin_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.pin_display.setStyleSheet(
+            f"font-size: 38px; font-weight: 800; letter-spacing: 12px; color: {p.primary_accent}; "
+            f"background: rgba(67, 200, 255, 0.08); border: 1px solid rgba(67, 200, 255, 0.25); "
+            f"border-radius: 14px; padding: 14px;"
+        )
+        pl.addWidget(self.pin_display)
+
+        self.host_label = QLabel("Endpoint: --")
+        self.host_label.setWordWrap(True)
+        self.host_label.setStyleSheet(f"font-size: 12px; color: {p.text_primary}; font-weight: 600; background: transparent;")
+        pl.addWidget(self.host_label)
+
+        self.alt_ips_label = QLabel("Local interfaces: --")
+        self.alt_ips_label.setWordWrap(True)
+        self.alt_ips_label.setStyleSheet(f"font-size: 11px; color: {p.text_secondary}; background: transparent;")
+        pl.addWidget(self.alt_ips_label)
+
+        self.fp_label = QLabel("TLS SHA-256: --")
+        self.fp_label.setWordWrap(True)
+        self.fp_label.setStyleSheet(
+            f"font-size: 11px; font-family: Consolas; color: {p.text_muted}; background: transparent;"
+        )
+        pl.addWidget(self.fp_label)
+        right.addWidget(pin_card)
+
+        # Pending Approvals Queue Card
+        queue_card = GlassCard(level=GlassLevel.STANDARD, radius=20)
+        qvl = QVBoxLayout(queue_card)
+        qvl.setContentsMargins(18, 16, 18, 16)
+        qvl.setSpacing(10)
+
+        q_title = QLabel("PENDING APPROVAL REQUESTS")
+        q_title.setStyleSheet(
+            f"font-size: 11px; font-weight: 700; letter-spacing: 0.9px; color: {p.text_secondary}; background: transparent;"
+        )
+        qvl.addWidget(q_title)
+
+        self.approval_container = QWidget()
+        self.approval_layout = QVBoxLayout(self.approval_container)
+        self.approval_layout.setContentsMargins(0, 0, 0, 0)
+        self.approval_layout.setSpacing(8)
+
+        self.no_approval_label = QLabel("No pending pairing requests. Waiting for an Android scan...")
+        self.no_approval_label.setStyleSheet(f"font-size: 12px; color: {p.text_muted}; background: transparent;")
+        self.approval_layout.addWidget(self.no_approval_label)
+        qvl.addWidget(self.approval_container)
+        right.addWidget(queue_card, stretch=1)
+
+        body.addLayout(right, stretch=1)
+        layout.addLayout(body)
+        layout.addStretch()
+
+        scroll.setWidget(root)
+        outer.addWidget(scroll)
+
+    def refresh_pairing_session(self):
+        session = pairing_service.generate_pairing_session()
+        self._current_session = session
+        self._remaining_seconds = session["ttl_seconds"]
+        self._qr_payload = session["qr_payload"]
+
+        self.pin_display.setText(session["pin"])
+        self.host_label.setText(
+            f"Primary Endpoint: {session['lan_ip']}:{session['port']}  ({socket.gethostname()})"
+        )
+        all_ips = get_all_local_ips()
+        self.alt_ips_label.setText(
+            f"Available local IPs: {', '.join(all_ips) if all_ips else session['lan_ip']}"
+        )
+        self.fp_label.setText(f"TLS SHA-256: {session['fingerprint']}")
+
+        self.ttl_label.setText(f"Expires in {self._remaining_seconds}s")
+        self.ttl_pill.set_status(f"PIN ACTIVE ({self._remaining_seconds}s)", "success")
+
+        qr = qrcode.QRCode(box_size=8, border=2)
+        qr.add_data(session["qr_payload"])
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="#080C18", back_color="white")
+        buffer = io.BytesIO()
+        img.save(buffer, format="PNG")
+        pixmap = QPixmap()
+        pixmap.loadFromData(buffer.getvalue())
+        self.qr_label.setPixmap(pixmap.scaled(210, 210, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+
     def _on_tick(self):
-        self.remaining_seconds -= 1
-        if self.remaining_seconds <= 0:
-            self.countdown_timer.stop()
-            self.timer_label.setText("Expired. Please click Refresh.")
-            self.timer_label.setStyleSheet("color: #EF4444; font-size: 13px; font-weight: 600;")
+        if self._remaining_seconds > 0:
+            self._remaining_seconds -= 1
+            self.ttl_label.setText(f"Expires in {self._remaining_seconds}s")
+            if self._remaining_seconds <= 30:
+                self.ttl_pill.set_status(f"EXPIRING ({self._remaining_seconds}s)", "warning")
+            else:
+                self.ttl_pill.set_status(f"PIN ACTIVE ({self._remaining_seconds}s)", "success")
         else:
-            self.timer_label.setText(f"Expires in: {self.remaining_seconds}s")
+            self.refresh_pairing_session()
 
     def _copy_pairing_payload(self):
-        if self.current_session_info:
-            clipboard = QApplication.clipboard()
-            if clipboard:
-                clipboard.setText(self.current_session_info["qr_payload"])
-            self.copy_code_btn.setText("Copied!")
-            QTimer.singleShot(2000, lambda: self.copy_code_btn.setText("Copy Code"))
+        clipboard = QApplication.clipboard()
+        if clipboard and self._qr_payload:
+            clipboard.setText(self._qr_payload)
+            self.btn_copy.setText("Copied!")
+            QTimer.singleShot(1500, lambda: self.btn_copy.setText("Copy QR JSON"))
 
     def on_approval_requested(self, approval_id: str, client_name: str, client_id: str, client_ip: str):
-        """Called from API background thread when a mobile client requests pairing."""
         self.approval_requested_signal.emit(approval_id, client_name, client_id, client_ip)
 
-    @Slot(str, str, str, str)
     def _add_approval_item_main_thread(self, approval_id: str, client_name: str, client_id: str, client_ip: str):
-        """Safely renders incoming pairing approval card on the Qt GUI main thread."""
-        self.pairing_attention_needed.emit()
-        self.pending_frame.setVisible(True)
+        self.no_approval_label.hide()
+        p = glass_theme.palette
 
-        item_widget = QWidget()
-        row = QHBoxLayout(item_widget)
-        info = QLabel(f"Device: <b>{client_name}</b> (IP: {client_ip})<br><small>{client_id[:20]}...</small>")
-        info.setStyleSheet("color: #F8FAFC;")
-        row.addWidget(info)
+        item_card = GlassCard(level=GlassLevel.ELEVATED, radius=14, accent_color=p.warning)
+        row = QHBoxLayout(item_card)
+        row.setContentsMargins(14, 12, 14, 12)
+        row.setSpacing(10)
 
-        row.addStretch()
+        info = QVBoxLayout()
+        name_lbl = QLabel(f"Incoming Device: {client_name}")
+        name_lbl.setStyleSheet(f"font-size: 13px; font-weight: 700; color: {p.text_primary}; background: transparent;")
+        meta_lbl = QLabel(f"IP: {client_ip}  •  ID: {client_id[:14]}...")
+        meta_lbl.setStyleSheet(f"font-size: 11px; color: {p.text_secondary}; background: transparent;")
+        info.addWidget(name_lbl)
+        info.addWidget(meta_lbl)
+        row.addLayout(info, stretch=1)
 
-        approve_btn = QPushButton("Approve")
-        approve_btn.setProperty("class", "primary-btn")
-        approve_btn.clicked.connect(lambda: self.approve_device(approval_id, item_widget))
+        approve_btn = GlassButton("Approve", variant="success")
+        approve_btn.clicked.connect(lambda: self.approve_device(approval_id, item_card))
+        reject_btn = GlassButton("Reject", variant="danger")
+        reject_btn.clicked.connect(lambda: self.reject_device(approval_id, item_card))
+
         row.addWidget(approve_btn)
-
-        reject_btn = QPushButton("Reject")
-        reject_btn.setProperty("class", "danger-btn")
-        reject_btn.clicked.connect(lambda: self.reject_device(approval_id, item_widget))
         row.addWidget(reject_btn)
-
-        self.pending_layout.addWidget(item_widget)
+        self.approval_layout.addWidget(item_card)
+        self.pairing_attention_needed.emit()
 
     def approve_device(self, approval_id: str, widget: QWidget):
         pairing_service.approve_pairing_request(approval_id)
+        widget.setParent(None)
         widget.deleteLater()
-        if self.pending_layout.count() <= 1:
-            self.pending_frame.setVisible(False)
-        QMessageBox.information(self, "Device Approved", "Device authorized successfully. You can manage its permissions in Device Management.")
+        if self.approval_layout.count() <= 1:
+            self.no_approval_label.show()
 
     def reject_device(self, approval_id: str, widget: QWidget):
         pairing_service.reject_pairing_request(approval_id)
+        widget.setParent(None)
         widget.deleteLater()
-        if self.pending_layout.count() <= 1:
-            self.pending_frame.setVisible(False)
+        if self.approval_layout.count() <= 1:
+            self.no_approval_label.show()

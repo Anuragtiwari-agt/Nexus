@@ -10,41 +10,38 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.WifiFind
-import androidx.compose.material3.TextButton
-import com.nexusremote.domain.models.DiscoveredHost
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.WifiFind
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -66,10 +64,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
-import com.nexusremote.core.components.NexusCard
+import com.nexusremote.core.components.GlassButton
+import com.nexusremote.core.components.GlassButtonVariant
+import com.nexusremote.core.components.GlassCard
+import com.nexusremote.core.components.GlassFloatingToolbar
+import com.nexusremote.core.components.GlassTier
 import com.nexusremote.core.components.NexusErrorBanner
-import com.nexusremote.core.components.NexusTopBar
-import com.nexusremote.core.theme.NexusTheme
+import com.nexusremote.core.theme.GlassTheme
+import com.nexusremote.domain.models.DiscoveredHost
 import java.util.concurrent.Executors
 
 @Composable
@@ -83,37 +85,52 @@ fun DevicePairingScreen(
     val discoveredHosts by viewModel.discoveredHosts.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(if (viewModel.prefillHost != null) 1 else 0) }
+    val tokens = GlassTheme.tokens
 
-    Scaffold(
-        topBar = { NexusTopBar(title = "Pair Windows PC", onBack = onBack) },
-    ) { padding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        GlassFloatingToolbar(
+            title = "Pair Windows PC",
+            subtitle = "Zero-Trust LAN Key Exchange",
+            onBack = onBack,
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
             when (val state = uiState) {
                 is PairingUiState.ConfirmQrTarget -> {
                     val qr = state.qr
-                    NexusCard(modifier = Modifier.fillMaxWidth()) {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        tier = GlassTier.PRIMARY,
+                        accentGlow = tokens.primaryAccent,
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Verify Host Identity", style = MaterialTheme.typography.titleLarge)
+                            Icon(Icons.Default.Security, contentDescription = null, tint = tokens.primaryAccent)
+                            Text("Verify Host Identity", style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("PC Hostname: ${qr.pcName}", style = MaterialTheme.typography.titleMedium)
-                        Text("LAN Address: ${qr.host}:${qr.port}", style = MaterialTheme.typography.bodyMedium, color = NexusTheme.colors.secondaryText)
-                        Text("Pairing PIN: ${qr.pin}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("PC Hostname: ${qr.pcName}", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
+                        Text("LAN Address: ${qr.host}:${qr.port}", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
+                        Text("Pairing PIN: ${qr.pin}", style = MaterialTheme.typography.bodyMedium, color = tokens.primaryAccent)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Pinned TLS SHA-256 Fingerprint:", style = MaterialTheme.typography.labelMedium, color = NexusTheme.colors.secondaryText)
-                        Text(qr.fingerprint, style = MaterialTheme.typography.labelSmall)
+                        Text("Pinned TLS SHA-256 Fingerprint:", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
+                        Text(qr.fingerprint, style = MaterialTheme.typography.labelSmall, color = tokens.textMuted)
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedButton(onClick = { viewModel.resetState() }, modifier = Modifier.weight(1f)) {
+                            GlassButton(
+                                onClick = { viewModel.resetState() },
+                                variant = GlassButtonVariant.OUTLINE,
+                                modifier = Modifier.weight(1f),
+                            ) {
                                 Text("Cancel")
                             }
-                            Button(onClick = { viewModel.confirmAndSubmitQrPairing(qr) }, modifier = Modifier.weight(1f)) {
+                            GlassButton(
+                                onClick = { viewModel.confirmAndSubmitQrPairing(qr) },
+                                modifier = Modifier.weight(1f),
+                            ) {
                                 Text("Send Request")
                             }
                         }
@@ -121,55 +138,71 @@ fun DevicePairingScreen(
                 }
 
                 is PairingUiState.PendingDesktopApproval -> {
-                    NexusCard(modifier = Modifier.fillMaxWidth()) {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        tier = GlassTier.PRIMARY,
+                        accentGlow = tokens.primaryAccent,
+                    ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            CircularProgressIndicator(color = tokens.primaryAccent)
                             Spacer(modifier = Modifier.height(16.dp))
-                            Text("Awaiting Desktop Approval", style = MaterialTheme.typography.titleLarge)
+                            Text("Awaiting Desktop Approval", style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 "Click 'Approve' on ${state.pcName} (${state.host}).",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = NexusTheme.colors.secondaryText,
+                                color = tokens.textSecondary,
                             )
                             if (state.fingerprint.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Text(
                                     "Verify SHA-256 Fingerprint: ${state.fingerprint.take(26)}...",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = tokens.primaryAccent,
                                 )
                             }
                             Spacer(modifier = Modifier.height(16.dp))
-                            OutlinedButton(onClick = { viewModel.resetState() }) { Text("Cancel") }
+                            GlassButton(
+                                onClick = { viewModel.resetState() },
+                                variant = GlassButtonVariant.OUTLINE,
+                            ) { Text("Cancel") }
                         }
                     }
                 }
 
                 is PairingUiState.Success -> {
                     var deviceAlias by remember(state.computer.id) { mutableStateOf(state.computer.displayName) }
-                    NexusCard(modifier = Modifier.fillMaxWidth()) {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        tier = GlassTier.PRIMARY,
+                        accentGlow = tokens.success,
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = NexusTheme.colors.success, modifier = Modifier.size(32.dp))
-                            Text("Device Paired Successfully!", style = MaterialTheme.typography.titleLarge)
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = tokens.success, modifier = Modifier.size(32.dp))
+                            Text("Device Paired Successfully!", style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
                         }
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text("Credentials stored securely via Android Keystore.", style = MaterialTheme.typography.bodyMedium, color = NexusTheme.colors.secondaryText)
+                        Text("Credentials stored securely via Android Keystore.", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
                         Spacer(modifier = Modifier.height(14.dp))
                         OutlinedTextField(
                             value = deviceAlias,
                             onValueChange = { deviceAlias = it },
                             label = { Text("Computer Display Name") },
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(
+                        GlassButton(
                             onClick = { viewModel.renameAndConnect(state.computer, deviceAlias, onPairedAndConnected) },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
                         ) {
                             Text("Connect & Open Dashboard")
                         }
@@ -182,10 +215,42 @@ fun DevicePairingScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                     }
 
-                    PrimaryTabRow(selectedTabIndex = selectedTab) {
-                        Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Scan QR Code") })
-                        Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("LAN / PIN") })
+                    // Glass segmented mode selector
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(tokens.subtleGlass)
+                            .border(1.dp, tokens.borderSubtle, RoundedCornerShape(18.dp))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        listOf("Scan QR Code", "LAN / PIN").forEachIndexed { index, label ->
+                            val selected = selectedTab == index
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (selected) tokens.primaryAccent.copy(alpha = 0.22f) else tokens.backgroundMain.copy(alpha = 0f))
+                                    .border(
+                                        width = if (selected) 1.dp else 0.dp,
+                                        color = if (selected) tokens.primaryAccent.copy(alpha = 0.55f) else tokens.backgroundMain.copy(alpha = 0f),
+                                        shape = RoundedCornerShape(14.dp),
+                                    )
+                                    .clickable { selectedTab = index }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) tokens.primaryAccent else tokens.textSecondary,
+                                )
+                            }
+                        }
                     }
+
                     Spacer(modifier = Modifier.height(14.dp))
 
                     if (selectedTab == 0) {
@@ -215,6 +280,7 @@ private fun QrScannerSection(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val tokens = GlassTheme.tokens
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -225,18 +291,22 @@ private fun QrScannerSection(
     }
 
     if (!hasCameraPermission) {
-        NexusCard(modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            tier = GlassTier.PRIMARY,
+            accentGlow = tokens.primaryAccent,
+        ) {
+            Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = tokens.primaryAccent, modifier = Modifier.size(40.dp))
             Spacer(modifier = Modifier.height(10.dp))
-            Text("Camera Permission Required", style = MaterialTheme.typography.titleMedium)
+            Text("Camera Permission Required", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 "Grant Camera access to scan the temporary QR code shown on NEXUS Desktop -> Device Pairing.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = NexusTheme.colors.secondaryText,
+                color = tokens.textSecondary,
             )
             Spacer(modifier = Modifier.height(14.dp))
-            Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+            GlassButton(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
                 Text("Grant Camera Access")
             }
         }
@@ -257,8 +327,9 @@ private fun QrScannerSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surface),
+                .clip(RoundedCornerShape(24.dp))
+                .border(1.5.dp, tokens.primaryAccent.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                .background(tokens.backgroundSecondary),
         ) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -312,7 +383,7 @@ private fun QrScannerSection(
         Text(
             text = "Point camera at the QR code on NEXUS Remote Desktop -> Device Pairing.",
             style = MaterialTheme.typography.bodyMedium,
-            color = NexusTheme.colors.secondaryText,
+            color = tokens.textSecondary,
         )
     }
 }
@@ -327,12 +398,9 @@ private fun ManualPairingSection(
     onSubmitManual: (String, Int, String, String, String) -> Unit,
     onPasteQrJson: (String) -> Unit,
 ) {
-    var host by remember(probedHost?.hostIp) {
-        mutableStateOf(probedHost?.hostIp ?: "")
-    }
-    var port by remember(probedHost?.port) {
-        mutableStateOf((probedHost?.port ?: 8443).toString())
-    }
+    val tokens = GlassTheme.tokens
+    var host by remember(probedHost?.hostIp) { mutableStateOf(probedHost?.hostIp ?: "") }
+    var port by remember(probedHost?.port) { mutableStateOf((probedHost?.port ?: 8443).toString()) }
     var pin by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
     var fingerprint by remember(probedHost?.tlsFingerprintSha256) {
@@ -348,23 +416,29 @@ private fun ManualPairingSection(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (discoveredHosts.isNotEmpty()) {
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.SECONDARY,
+                accentGlow = tokens.secondaryAccent,
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.WifiFind, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Discovered PCs on Wi-Fi (Tap to Select)", style = MaterialTheme.typography.titleMedium)
+                    Icon(Icons.Default.WifiFind, contentDescription = null, tint = tokens.secondaryAccent)
+                    Text("Discovered PCs on Wi-Fi (Tap to Select)", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     discoveredHosts.forEach { item ->
                         val selected = item.hostIp == host && item.port.toString() == port
-                        OutlinedButton(
+                        GlassButton(
                             onClick = {
                                 host = item.hostIp
                                 port = item.port.toString()
                                 fingerprint = item.tlsFingerprintSha256
                                 onSelectDiscovered(item)
                             },
+                            variant = if (selected) GlassButtonVariant.SECONDARY else GlassButtonVariant.OUTLINE,
                             modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         ) {
                             Icon(Icons.Default.Computer, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -377,12 +451,16 @@ private fun ManualPairingSection(
             }
         }
 
-        NexusCard(modifier = Modifier.fillMaxWidth()) {
-            Text("Quick Pair with 6-Digit PIN", style = MaterialTheme.typography.titleMedium)
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            tier = GlassTier.PRIMARY,
+            accentGlow = tokens.primaryAccent,
+        ) {
+            Text("Quick Pair with 6-Digit PIN", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
             Text(
                 "Tap your PC above or enter its LAN IP + the 6-digit PIN from NEXUS Desktop.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = NexusTheme.colors.secondaryText,
+                color = tokens.textSecondary,
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -390,7 +468,8 @@ private fun ManualPairingSection(
                     value = host,
                     onValueChange = { host = it },
                     label = { Text("PC LAN IP") },
-                    placeholder = { Text("e.g. 192.168.1.42") },
+                    placeholder = { Text("e.g. 192.168.1.45") },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(2f),
                     singleLine = true,
                 )
@@ -398,6 +477,7 @@ private fun ManualPairingSection(
                     value = port,
                     onValueChange = { port = it.filter { c -> c.isDigit() } },
                     label = { Text("Port") },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -408,6 +488,7 @@ private fun ManualPairingSection(
                 value = pin,
                 onValueChange = { if (it.length <= 6) pin = it.filter { c -> c.isDigit() } },
                 label = { Text("6-Digit PIN") },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -417,20 +498,22 @@ private fun ManualPairingSection(
                 Text(
                     "TLS Fingerprint Ready: ${fingerprint.take(26)}...",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = tokens.primaryAccent,
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Button(
+            GlassButton(
                 onClick = { onSubmitManual(host, port.toIntOrNull() ?: 8443, pin, token, fingerprint) },
                 enabled = !isSubmitting,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
             ) {
                 if (isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = tokens.textPrimary,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Connecting...")
@@ -443,14 +526,15 @@ private fun ManualPairingSection(
                 onClick = { showAdvanced = !showAdvanced },
                 modifier = Modifier.align(Alignment.End),
             ) {
-                Text(if (showAdvanced) "Hide Advanced" else "Advanced (Probe / Optional Token)")
+                Text(if (showAdvanced) "Hide Advanced" else "Advanced (Probe / Optional Token)", color = tokens.primaryAccent)
             }
 
             AnimatedVisibility(visible = showAdvanced) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
+                    GlassButton(
                         onClick = { onProbe(host, port.toIntOrNull() ?: 8443) },
                         enabled = !isSubmitting,
+                        variant = GlassButtonVariant.OUTLINE,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text("Probe Host & Verify Fingerprint")
@@ -459,6 +543,7 @@ private fun ManualPairingSection(
                         value = token,
                         onValueChange = { token = it },
                         label = { Text("Optional Ephemeral Token (v1.0.0 compat)") },
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                     )
@@ -466,24 +551,30 @@ private fun ManualPairingSection(
             }
         }
 
-        NexusCard(modifier = Modifier.fillMaxWidth()) {
-            Text("Paste Copied Pairing Payload", style = MaterialTheme.typography.titleMedium)
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            tier = GlassTier.SUBTLE,
+        ) {
+            Text("Paste Copied Pairing Payload", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
                 value = qrJsonText,
                 onValueChange = { qrJsonText = it },
                 label = { Text("QR JSON String (from Desktop 'Copy Code')") },
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 3,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Button(
+            GlassButton(
                 onClick = { onPasteQrJson(qrJsonText) },
                 enabled = qrJsonText.isNotBlank(),
+                variant = GlassButtonVariant.OUTLINE,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Parse & Pair")
             }
         }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }

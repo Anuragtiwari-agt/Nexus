@@ -159,10 +159,29 @@ def bootstrap_application() -> None:
     cert_path, key_path, fingerprint = tls_manager.get_or_create_certificate()
     app_state.tls_fingerprint = fingerprint
 
-    # 4. Count paired devices
+    # 4. Load persistent settings & count paired devices
+    import json as _json
+    from app.database.repositories.settings_repo import SettingsRepository
     with db_manager.get_session() as session:
         dev_repo = DeviceRepository(session)
         app_state.update_paired_count(len(dev_repo.list_all()))
+        s_repo = SettingsRepository(session)
+        raw_cfg = s_repo.get("agent_runtime_config")
+        if raw_cfg:
+            try:
+                parsed = _json.loads(raw_cfg)
+                if "port" in parsed:
+                    settings.port = int(parsed["port"])
+                if "enable_tls" in parsed:
+                    settings.enable_tls = bool(parsed["enable_tls"])
+                if "pairing_timeout_seconds" in parsed:
+                    settings.pairing_timeout_seconds = int(parsed["pairing_timeout_seconds"])
+                if "input_rate_limit_per_second" in parsed:
+                    settings.input_rate_limit_per_second = int(parsed["input_rate_limit_per_second"])
+                if "max_concurrent_sessions" in parsed:
+                    settings.max_concurrent_sessions = int(parsed["max_concurrent_sessions"])
+            except Exception as cfg_err:
+                logger.warning("Failed to restore saved runtime config: %s", cfg_err)
 
     # 5. Populate initial telemetry snapshot immediately for UI display
     try:

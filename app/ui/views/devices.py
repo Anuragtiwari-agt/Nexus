@@ -1,188 +1,238 @@
-"""Paired Devices Management View."""
+"""Authorized Device Management & Glass Permission Matrix View."""
 
-from datetime import datetime
 import json
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
+    QFrame,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
-    QPushButton,
+    QScrollArea,
     QTableWidget,
     QTableWidgetItem,
-    QHeaderView,
-    QMessageBox,
-    QDialog,
-    QCheckBox,
+    QVBoxLayout,
+    QWidget,
 )
 
+from app.core.application_state import app_state
 from app.database.database import db_manager
 from app.database.repositories.device_repo import DeviceRepository
-from app.core.application_state import app_state
+from app.ui.styles.glass_theme import GlassLevel, glass_theme
+from app.ui.widgets import GlassButton, GlassCard, GlassDialog, GlassStatusIndicator, GlassToggle
 
 
-class PermissionsDialog(QDialog):
-    """Dialog to edit granular permissions for a paired device."""
+class PermissionsDialog(GlassDialog):
+    """Liquid Glass modal for managing granular per-device capability scopes."""
 
-    ALL_PERMISSIONS = [
-        ("system", "System Telemetry & Metrics"),
-        ("input", "Remote Mouse & Keyboard Input"),
-        ("files", "Sandboxed File Manager"),
-        ("power", "Power Management (Lock, Sleep, Shutdown)"),
-        ("apps", "Application & Window Control"),
-        ("media", "Media & Audio Controls"),
-        ("clipboard", "Clipboard Synchronization"),
-        ("screen", "Screen Capture & Live Streaming"),
+    PERMISSION_MAP = [
+        ("input", "Mouse, Touchpad & Keyboard Control", "Allows cursor movement, clicks, shortcuts, and typing"),
+        ("screen", "Screen Mirroring & Live Frame Stream", "Allows viewing live monitor frames via HTTPS/WebRTC"),
+        ("telemetry", "Hardware Telemetry Monitoring", "Allows CPU, RAM, GPU, Disk, Network & Battery stats"),
+        ("files", "Permitted Folder Browsing & Transfers", "Allows browsing whitelisted folders and uploading/downloading files"),
+        ("power", "Power & Session Lock Operations", "Allows Shutdown, Restart, Sleep, and Lock Workstation"),
+        ("apps", "Application Launcher & Window Controls", "Allows listing open windows and launching approved apps"),
     ]
 
     def __init__(self, current_permissions: list, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle("Edit Device Permissions")
-        self.setFixedSize(380, 400)
-        self.setStyleSheet("background-color: #1A2433; color: #F8FAFC;")
+        super().__init__(
+            title="Device Capability Scopes",
+            subtitle="Configure fine-grained permissions granted to this paired controller",
+            parent=parent,
+        )
+        self.setMinimumWidth(470)
+        p = glass_theme.palette
+        self.toggles = {}
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
+        list_card = GlassCard(level=GlassLevel.STANDARD, radius=14)
+        lv = QVBoxLayout(list_card)
+        lv.setContentsMargins(14, 12, 14, 12)
+        lv.setSpacing(10)
 
-        header = QLabel("Grant or Revoke Specific Access Scopes:")
-        header.setStyleSheet("font-weight: 600; color: #38BDF8; margin-bottom: 10px;")
-        layout.addWidget(header)
+        for key, label, desc in self.PERMISSION_MAP:
+            row = QHBoxLayout()
+            row.setSpacing(10)
+            txt = QVBoxLayout()
+            t = QLabel(label)
+            t.setStyleSheet(f"font-size: 13px; font-weight: 600; color: {p.text_primary}; background: transparent;")
+            d = QLabel(desc)
+            d.setStyleSheet(f"font-size: 11px; color: {p.text_muted}; background: transparent;")
+            txt.addWidget(t)
+            txt.addWidget(d)
+            row.addLayout(txt, stretch=1)
 
-        self.checkboxes = {}
-        for perm_key, perm_label in self.ALL_PERMISSIONS:
-            cb = QCheckBox(perm_label)
-            cb.setChecked(perm_key in current_permissions)
-            cb.setStyleSheet("color: #F8FAFC; padding: 4px;")
-            self.checkboxes[perm_key] = cb
-            layout.addWidget(cb)
+            toggle = GlassToggle(checked=(key in current_permissions))
+            self.toggles[key] = toggle
+            row.addWidget(toggle)
+            lv.addLayout(row)
 
-        layout.addStretch()
+        self.root_layout.addWidget(list_card)
 
-        btn_box = QHBoxLayout()
-        btn_box.addStretch()
-        cancel_btn = QPushButton("Cancel")
-        cancel_btn.setProperty("class", "secondary-btn")
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        cancel_btn = GlassButton("Cancel", variant="secondary")
         cancel_btn.clicked.connect(self.reject)
-        btn_box.addWidget(cancel_btn)
-
-        save_btn = QPushButton("Save Permissions")
-        save_btn.setProperty("class", "primary-btn")
+        save_btn = GlassButton("Save Permissions", variant="primary")
         save_btn.clicked.connect(self.accept)
-        btn_box.addWidget(save_btn)
-
-        layout.addLayout(btn_box)
+        btn_row.addWidget(cancel_btn)
+        btn_row.addWidget(save_btn)
+        self.root_layout.addLayout(btn_row)
 
     def get_selected_permissions(self) -> list:
-        return [k for k, cb in self.checkboxes.items() if cb.isChecked()]
+        return [key for key, toggle in self.toggles.items() if toggle.isChecked()]
 
 
 class DevicesView(QWidget):
-    """View to list, edit permissions, and revoke authorized devices."""
+    """Manage paired Android devices, online states, permission scopes, and access revocation."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self._init_ui()
         self.refresh_devices_table()
 
     def _init_ui(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(16)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
 
-        header_layout = QHBoxLayout()
-        title_box = QVBoxLayout()
-        title = QLabel("Device Management")
-        title.setStyleSheet("font-size: 22px; font-weight: 700; color: #F8FAFC;")
-        subtitle = QLabel("Authorized mobile clients and permission settings")
-        subtitle.setStyleSheet("color: #94A3B8; font-size: 13px;")
-        title_box.addWidget(title)
-        title_box.addWidget(subtitle)
-        header_layout.addLayout(title_box)
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        layout.setContentsMargins(6, 6, 10, 16)
+        layout.setSpacing(14)
 
-        header_layout.addStretch()
+        p = glass_theme.palette
 
-        refresh_btn = QPushButton("Refresh List")
-        refresh_btn.setProperty("class", "secondary-btn")
+        # Header
+        hdr_card = GlassCard(level=GlassLevel.ELEVATED, radius=18, accent_color=p.primary_accent)
+        hdr = QHBoxLayout(hdr_card)
+        hdr.setContentsMargins(18, 14, 18, 14)
+
+        txt = QVBoxLayout()
+        title = QLabel("Connected & Paired Devices")
+        title.setStyleSheet(f"font-size: 20px; font-weight: 700; color: {p.text_primary}; background: transparent;")
+        sub = QLabel("Inspect authorized devices, edit permission scopes, block compromised clients, or revoke trust")
+        sub.setStyleSheet(f"font-size: 12px; color: {p.text_secondary}; background: transparent;")
+        txt.addWidget(title)
+        txt.addWidget(sub)
+        hdr.addLayout(txt, stretch=1)
+
+        self.count_pill = GlassStatusIndicator("0 DEVICES", "info")
+        hdr.addWidget(self.count_pill)
+
+        refresh_btn = GlassButton("Refresh Devices", variant="secondary")
         refresh_btn.clicked.connect(self.refresh_devices_table)
-        header_layout.addWidget(refresh_btn)
+        hdr.addWidget(refresh_btn)
+        layout.addWidget(hdr_card)
 
-        layout.addLayout(header_layout)
+        # Table Container
+        tbl_card = GlassCard(level=GlassLevel.STANDARD, radius=18)
+        tl = QVBoxLayout(tbl_card)
+        tl.setContentsMargins(14, 14, 14, 14)
 
-        # Table
-        self.table = QTableWidget()
-        self.table.setColumnCount(6)
-        self.table.setHorizontalHeaderLabels([
-            "Device Name",
-            "Client Type",
-            "Status",
-            "Permissions",
-            "Last Seen",
-            "Actions",
-        ])
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(
+            ["Device Name", "Device ID", "Platform", "Status", "Permissions", "Actions"]
+        )
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         self.table.verticalHeader().setVisible(False)
-        layout.addWidget(self.table)
+        self.table.setAlternatingRowColors(True)
+        self.table.setMinimumHeight(420)
+        tl.addWidget(self.table)
+
+        layout.addWidget(tbl_card, stretch=1)
+        scroll.setWidget(root)
+        outer.addWidget(scroll)
 
     def refresh_devices_table(self):
         with db_manager.get_session() as session:
-            repo = DeviceRepository(session)
-            raw_devices = repo.list_all()
-            devices = [
-                {
-                    "device_id": dev.device_id,
-                    "device_name": dev.device_name,
-                    "client_type": dev.client_type,
-                    "is_blocked": dev.is_blocked,
-                    "permissions": dev.get_permissions(),
-                    "last_seen": dev.last_seen_at.strftime("%Y-%m-%d %H:%M") if dev.last_seen_at else "Never",
-                }
-                for dev in raw_devices
-            ]
-            app_state.update_paired_count(len(devices))
+            devices = DeviceRepository(session).list_all()
+
+        app_state.update_paired_count(len(devices))
+        self.count_pill.set_status(f"{len(devices)} AUTHORIZED", "info" if devices else "muted")
 
         self.table.setRowCount(len(devices))
         for row, dev in enumerate(devices):
-            self.table.setItem(row, 0, QTableWidgetItem(dev["device_name"]))
-            self.table.setItem(row, 1, QTableWidgetItem(dev["client_type"]))
+            self.table.setRowHeight(row, 48)
+            self.table.setItem(row, 0, QTableWidgetItem(dev.device_name))
+            self.table.setItem(row, 1, QTableWidgetItem(dev.device_id[:16] + "..."))
+            self.table.setItem(row, 2, QTableWidgetItem(dev.client_type))
 
-            status_item = QTableWidgetItem("REVOKED" if dev["is_blocked"] else "AUTHORIZED")
-            status_item.setForeground(Qt.GlobalColor.red if dev["is_blocked"] else Qt.GlobalColor.green)
-            self.table.setItem(row, 2, status_item)
+            status_text = "Blocked" if dev.is_blocked else "Authorized"
+            status_item = QTableWidgetItem(status_text)
+            status_item.setForeground(Qt.GlobalColor.red if dev.is_blocked else Qt.GlobalColor.green)
+            self.table.setItem(row, 3, status_item)
 
-            self.table.setItem(row, 3, QTableWidgetItem(", ".join(dev["permissions"])))
-            self.table.setItem(row, 4, QTableWidgetItem(dev["last_seen"]))
+            try:
+                perms = json.loads(dev.permissions_json)
+            except Exception:
+                perms = []
+            self.table.setItem(row, 4, QTableWidgetItem(", ".join(perms)))
 
-            btn_widget = QWidget()
-            btn_layout = QHBoxLayout(btn_widget)
-            btn_layout.setContentsMargins(4, 2, 4, 2)
-            btn_layout.setSpacing(6)
+            action_widget = QWidget()
+            action_widget.setStyleSheet("background: transparent;")
+            action_layout = QHBoxLayout(action_widget)
+            action_layout.setContentsMargins(4, 4, 4, 4)
+            action_layout.setSpacing(6)
 
-            perm_btn = QPushButton("Permissions")
-            perm_btn.setProperty("class", "secondary-btn")
-            perm_btn.clicked.connect(lambda _, d_id=dev["device_id"], p=dev["permissions"]: self.edit_device_permissions(d_id, p))
-            btn_layout.addWidget(perm_btn)
+            perm_btn = GlassButton("Permissions", variant="secondary")
+            perm_btn.setFixedHeight(30)
+            perm_btn.clicked.connect(lambda _=False, d_id=dev.device_id, c_p=perms: self.edit_device_permissions(d_id, c_p))
 
-            block_text = "Unblock" if dev["is_blocked"] else "Revoke"
-            revoke_btn = QPushButton(block_text)
-            revoke_btn.setProperty("class", "danger-btn" if not dev["is_blocked"] else "primary-btn")
-            revoke_btn.clicked.connect(lambda _, d_id=dev["device_id"], blk=not dev["is_blocked"]: self.toggle_block(d_id, blk))
-            btn_layout.addWidget(revoke_btn)
+            block_btn = GlassButton("Unblock" if dev.is_blocked else "Block", variant="warning" if not dev.is_blocked else "success")
+            block_btn.setFixedHeight(30)
+            block_btn.clicked.connect(lambda _=False, d_id=dev.device_id, blk=dev.is_blocked: self.toggle_block(d_id, not blk))
 
-            self.table.setCellWidget(row, 5, btn_widget)
+            revoke_btn = GlassButton("Revoke", variant="danger")
+            revoke_btn.setFixedHeight(30)
+            revoke_btn.clicked.connect(lambda _=False, d_id=dev.device_id, d_name=dev.device_name: self.revoke_device(d_id, d_name))
+
+            action_layout.addWidget(perm_btn)
+            action_layout.addWidget(block_btn)
+            action_layout.addWidget(revoke_btn)
+            self.table.setCellWidget(row, 5, action_widget)
 
     def toggle_block(self, device_id: str, is_blocked: bool):
         with db_manager.get_session() as session:
-            repo = DeviceRepository(session)
-            repo.set_blocked(device_id, is_blocked)
+            DeviceRepository(session).set_blocked(device_id, is_blocked)
         self.refresh_devices_table()
 
     def edit_device_permissions(self, device_id: str, current_perms: list):
-        dialog = PermissionsDialog(current_perms, self)
-        if dialog.exec():
-            selected = dialog.get_selected_permissions()
+        dlg = PermissionsDialog(current_perms, parent=self)
+        if dlg.exec():
+            new_perms = dlg.get_selected_permissions()
             with db_manager.get_session() as session:
-                repo = DeviceRepository(session)
-                repo.update_permissions(device_id, json.dumps(selected))
+                DeviceRepository(session).update_permissions(device_id, json.dumps(new_perms))
+            self.refresh_devices_table()
+
+    def revoke_device(self, device_id: str, device_name: str):
+        dlg = GlassDialog(
+            title="Revoke Device Access?",
+            subtitle=f"Permanently remove '{device_name}' and invalidate its pairing credentials?",
+            parent=self,
+        )
+        p = glass_theme.palette
+        warn = QLabel(
+            f"Device ID {device_id[:18]}... will need to scan a new QR code and receive explicit approval to reconnect."
+        )
+        warn.setWordWrap(True)
+        warn.setStyleSheet(f"font-size: 12px; color: {p.text_secondary}; background: transparent;")
+        dlg.root_layout.addWidget(warn)
+
+        row = QHBoxLayout()
+        row.addStretch()
+        cancel_btn = GlassButton("Keep Device", variant="secondary")
+        cancel_btn.clicked.connect(dlg.reject)
+        confirm_btn = GlassButton("Revoke Permanently", variant="danger")
+        confirm_btn.clicked.connect(dlg.accept)
+        row.addWidget(cancel_btn)
+        row.addWidget(confirm_btn)
+        dlg.root_layout.addLayout(row)
+
+        if dlg.exec():
+            with db_manager.get_session() as session:
+                DeviceRepository(session).delete(device_id)
             self.refresh_devices_table()

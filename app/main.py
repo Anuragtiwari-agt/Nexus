@@ -5,6 +5,7 @@ import asyncio
 import logging
 import os
 import sys
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from app.bootstrap import bootstrap_application
@@ -12,6 +13,7 @@ from app.config import settings
 from app.api.server import ServerRunner
 from app.networking.lan_discovery import lan_discovery
 from app.ui.main_window import MainWindow
+from app.ui.styles.glass_theme import glass_theme
 from app.ui.tray_manager import SystemTrayManager
 
 logger = logging.getLogger("NEXUSRemote")
@@ -67,10 +69,15 @@ def main():
     # 3. Start mDNS LAN discovery
     lan_discovery.start()
 
-    # 4. Initialize PySide6 GUI Application
+    # 4. Initialize PySide6 GUI Application with crisp High-DPI scaling
+    QApplication.setHighDpiScaleFactorRoundingPolicy(
+        Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
+    )
     qt_app = QApplication(sys.argv)
     qt_app.setApplicationName(settings.app_name)
+    qt_app.setApplicationVersion(settings.version)
     qt_app.setQuitOnLastWindowClosed(False)  # Keep running in system tray
+    glass_theme.load_from_db()
 
     # 5. Create Main Window and System Tray Controller
     window = MainWindow(server_runner=server_runner)

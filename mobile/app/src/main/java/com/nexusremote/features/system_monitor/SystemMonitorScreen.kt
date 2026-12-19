@@ -12,16 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,10 +31,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nexusremote.core.components.MetricCard
-import com.nexusremote.core.components.NexusCard
-import com.nexusremote.core.components.NexusTopBar
-import com.nexusremote.core.theme.NexusTheme
+import com.nexusremote.core.components.GlassCard
+import com.nexusremote.core.components.GlassFilterChip
+import com.nexusremote.core.components.GlassFloatingToolbar
+import com.nexusremote.core.components.GlassIconCapsule
+import com.nexusremote.core.components.GlassMetricCard
+import com.nexusremote.core.components.GlassTier
+import com.nexusremote.core.theme.GlassTheme
 import com.nexusremote.core.utils.FormatUtils
 import com.nexusremote.features.dashboard.DashboardViewModel
 
@@ -55,92 +51,106 @@ fun SystemMonitorScreen(
     val ramHistory by viewModel.ramHistory.collectAsStateWithLifecycle()
     val netHistory by viewModel.netHistory.collectAsStateWithLifecycle()
 
-    val colors = NexusTheme.colors
+    val tokens = GlassTheme.tokens
     var sampleLimit by remember { mutableIntStateOf(30) }
 
     val cpuSlice = cpuHistory.takeLast(sampleLimit)
     val ramSlice = ramHistory.takeLast(sampleLimit)
     val netSlice = netHistory.takeLast(sampleLimit)
 
-    Scaffold(
-        topBar = {
-            NexusTopBar(
-                title = "System Analytics",
-                subtitle = metrics.computerName.ifBlank { "Live Windows Telemetry" },
-                onBack = onBack,
-                actions = {
-                    IconButton(onClick = { viewModel.refreshNow() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh Metrics")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        GlassFloatingToolbar(
+            title = "System Analytics",
+            subtitle = metrics.computerName.ifBlank { "Live Windows Telemetry" },
+            onBack = onBack,
+            actions = {
+                GlassIconCapsule(
+                    icon = Icons.Default.Refresh,
+                    contentDescription = "Refresh Metrics",
+                    onClick = { viewModel.refreshNow() },
+                )
+            },
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Real collected sample window selector (never fabricates history)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(10 to "Recent 10", 20 to "Recent 20", 30 to "All (${cpuHistory.size})").forEach { (limit, label) ->
-                    FilterChip(
+                    GlassFilterChip(
                         selected = sampleLimit == limit,
                         onClick = { sampleLimit = limit },
-                        label = { Text(label) },
+                        label = label,
                     )
                 }
             }
 
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
-                Text("CPU UTILIZATION", style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.PRIMARY,
+                accentGlow = tokens.primaryAccent,
+            ) {
+                Text("CPU UTILIZATION", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("${metrics.cpuPercent}% • ${metrics.cpuCount} logical cores", style = MaterialTheme.typography.titleLarge, color = colors.primaryAccent)
+                Text("${metrics.cpuPercent}% • ${metrics.cpuCount} logical cores", style = MaterialTheme.typography.titleLarge, color = tokens.primaryAccent)
                 Spacer(modifier = Modifier.height(10.dp))
-                ExpressiveAreaChart(values = cpuSlice, maxValue = 100f, lineColor = colors.primaryAccent)
+                ExpressiveAreaChart(values = cpuSlice, maxValue = 100f, lineColor = tokens.primaryAccent)
             }
 
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
-                Text("MEMORY (RAM)", style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.SECONDARY,
+                accentGlow = tokens.success,
+            ) {
+                Text("MEMORY (RAM)", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("${metrics.ramUsedGb} / ${metrics.ramTotalGb} GB (${metrics.ramPercent}%)", style = MaterialTheme.typography.titleLarge, color = colors.tertiaryAccent)
+                Text("${metrics.ramUsedGb} / ${metrics.ramTotalGb} GB (${metrics.ramPercent}%)", style = MaterialTheme.typography.titleLarge, color = tokens.success)
                 Spacer(modifier = Modifier.height(10.dp))
-                ExpressiveAreaChart(values = ramSlice, maxValue = 100f, lineColor = colors.tertiaryAccent)
+                ExpressiveAreaChart(values = ramSlice, maxValue = 100f, lineColor = tokens.success)
             }
 
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.SECONDARY,
+                accentGlow = tokens.primaryAccent,
+            ) {
                 val totalKbps = metrics.netSentKbps + metrics.netRecvKbps
-                Text("NETWORK THROUGHPUT", style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
+                Text("NETWORK THROUGHPUT", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("${totalKbps.toInt()} KB/s (↑${metrics.netSentKbps} • ↓${metrics.netRecvKbps})", style = MaterialTheme.typography.titleLarge, color = colors.secondaryAccent)
+                Text("${totalKbps.toInt()} KB/s (↑${metrics.netSentKbps} • ↓${metrics.netRecvKbps})", style = MaterialTheme.typography.titleLarge, color = tokens.primaryAccent)
                 Spacer(modifier = Modifier.height(10.dp))
                 val maxNet = (netSlice.maxOrNull() ?: 100f).coerceAtLeast(100f)
-                ExpressiveAreaChart(values = netSlice, maxValue = maxNet, lineColor = colors.secondaryAccent)
+                ExpressiveAreaChart(values = netSlice, maxValue = maxNet, lineColor = tokens.primaryAccent)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard(
+                GlassMetricCard(
                     title = "STORAGE (C:)",
                     valueText = "${metrics.diskPercent.toInt()}%",
                     subtitle = "${metrics.diskUsedGb} / ${metrics.diskTotalGb} GB",
                     progress = metrics.diskPercent / 100f,
-                    accentColor = colors.warning,
+                    accentColor = tokens.warning,
                     icon = Icons.Default.Storage,
                     modifier = Modifier.weight(1f),
                 )
-                NexusCard(modifier = Modifier.weight(1f)) {
-                    Text("POWER & UPTIME", style = MaterialTheme.typography.labelMedium, color = colors.secondaryText)
+                GlassCard(
+                    modifier = Modifier.weight(1f),
+                    tier = GlassTier.SECONDARY,
+                    accentGlow = tokens.purpleAccent,
+                ) {
+                    Text("POWER & UPTIME", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
                     Spacer(modifier = Modifier.height(8.dp))
                     val bat = metrics.batteryPercent?.let {
                         "${it.toInt()}% (${if (metrics.batteryCharging == true) "Plugged" else "Battery"})"
                     } ?: "AC Power"
-                    Text(bat, style = MaterialTheme.typography.titleLarge)
+                    Text(bat, style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Uptime: ${FormatUtils.formatUptime(metrics.uptimeSeconds)}", style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
-                    Text("OS: ${metrics.osVersion.ifBlank { "Windows" }}", style = MaterialTheme.typography.labelSmall, color = colors.mutedText)
+                    Text("Uptime: ${FormatUtils.formatUptime(metrics.uptimeSeconds)}", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
+                    Text("OS: ${metrics.osVersion.ifBlank { "Windows" }}", style = MaterialTheme.typography.labelSmall, color = tokens.textMuted)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -154,7 +164,7 @@ private fun ExpressiveAreaChart(
     maxValue: Float,
     lineColor: Color,
 ) {
-    val gridColor = NexusTheme.colors.mutedText.copy(alpha = 0.25f)
+    val gridColor = GlassTheme.tokens.borderSubtle.copy(alpha = 0.35f)
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -189,7 +199,7 @@ private fun ExpressiveAreaChart(
         drawPath(
             path = fillPath,
             brush = Brush.verticalGradient(
-                colors = listOf(lineColor.copy(alpha = 0.28f), lineColor.copy(alpha = 0.0f)),
+                colors = listOf(lineColor.copy(alpha = 0.30f), lineColor.copy(alpha = 0.0f)),
             ),
         )
         drawPath(

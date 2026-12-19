@@ -2,6 +2,7 @@ package com.nexusremote.features.activity_logs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,11 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,10 +25,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.nexusremote.core.components.NexusCard
+import com.nexusremote.core.components.GlassCard
+import com.nexusremote.core.components.GlassFilterChip
+import com.nexusremote.core.components.GlassFloatingToolbar
+import com.nexusremote.core.components.GlassIconCapsule
+import com.nexusremote.core.components.GlassTier
 import com.nexusremote.core.components.NexusEmptyState
-import com.nexusremote.core.components.NexusTopBar
-import com.nexusremote.core.theme.NexusTheme
+import com.nexusremote.core.theme.GlassTheme
 import com.nexusremote.domain.models.ActivityLogEntry
 import com.nexusremote.domain.repositories.RemoteSessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -76,41 +76,46 @@ fun ActivityHistoryScreen(
 ) {
     val logs by viewModel.logs.collectAsStateWithLifecycle()
     val category by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val tokens = GlassTheme.tokens
 
-    Scaffold(
-        topBar = {
-            NexusTopBar(
-                title = "Activity History",
-                onBack = onBack,
-                actions = {
-                    IconButton(onClick = { viewModel.clearLogs() }) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = "Clear Local History")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        GlassFloatingToolbar(
+            title = "Activity History",
+            subtitle = "Authenticated Command Trail",
+            onBack = onBack,
+            actions = {
+                GlassIconCapsule(
+                    icon = Icons.Default.DeleteSweep,
+                    contentDescription = "Clear Local History",
+                    onClick = { viewModel.clearLogs() },
+                )
+            },
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.SUBTLE,
+                contentPadding = PaddingValues(14.dp),
+            ) {
                 Text(
                     "Showing authenticated command results recorded from real desktop host responses. Full remote Windows `audit_logs` sync awaits a future Desktop `audit.list` endpoint.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NexusTheme.colors.secondaryText,
+                    color = tokens.textSecondary,
                 )
             }
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(listOf("ALL", "AUTH", "INPUT", "FILE", "POWER", "APP", "MEDIA", "CLIPBOARD")) { cat ->
-                    FilterChip(
+                    GlassFilterChip(
                         selected = category == cat,
                         onClick = { viewModel.selectCategory(cat) },
-                        label = { Text(cat) },
+                        label = cat,
                     )
                 }
             }
@@ -118,16 +123,20 @@ fun ActivityHistoryScreen(
             if (logs.isEmpty()) {
                 NexusEmptyState("No Activity Recorded", "Executed commands and sessions will appear here.", Icons.Default.History)
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(logs, key = { it.id }) { item ->
                         val statusColor = when (item.status.uppercase()) {
-                            "SUCCESS" -> NexusTheme.colors.success
-                            "FAILED", "DENIED" -> NexusTheme.colors.danger
-                            else -> NexusTheme.colors.warning
+                            "SUCCESS" -> tokens.success
+                            "FAILED", "DENIED" -> tokens.error
+                            else -> tokens.warning
                         }
-                        NexusCard(modifier = Modifier.fillMaxWidth()) {
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            tier = GlassTier.SECONDARY,
+                            accentGlow = statusColor,
+                        ) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${item.category} • ${item.action}", style = MaterialTheme.typography.titleMedium)
+                                Text("${item.category} • ${item.action}", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
                                 Text(item.status, style = MaterialTheme.typography.labelMedium, color = statusColor)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
@@ -135,10 +144,11 @@ fun ActivityHistoryScreen(
                             Text(
                                 "${item.computerName} • ${item.connectionType} • $time",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = NexusTheme.colors.secondaryText,
+                                color = tokens.textSecondary,
                             )
                             if (item.details.isNotBlank()) {
-                                Text(item.details, style = MaterialTheme.typography.labelSmall, color = NexusTheme.colors.secondaryText)
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(item.details, style = MaterialTheme.typography.labelSmall, color = tokens.textMuted)
                             }
                         }
                     }

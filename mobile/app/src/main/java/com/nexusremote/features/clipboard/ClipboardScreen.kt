@@ -5,22 +5,19 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,11 +32,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.nexusremote.core.components.ConnectionStatusPill
-import com.nexusremote.core.components.NexusCard
+import com.nexusremote.core.components.GlassButton
+import com.nexusremote.core.components.GlassButtonVariant
+import com.nexusremote.core.components.GlassCard
+import com.nexusremote.core.components.GlassFloatingToolbar
+import com.nexusremote.core.components.GlassStatusIndicator
+import com.nexusremote.core.components.GlassTier
 import com.nexusremote.core.components.NexusErrorBanner
-import com.nexusremote.core.components.NexusTopBar
-import com.nexusremote.core.theme.NexusTheme
+import com.nexusremote.core.theme.GlassTheme
 import com.nexusremote.domain.models.ConnectionState
 import com.nexusremote.domain.repositories.RemoteSessionRepository
 import com.nexusremote.domain.repositories.SystemControlRepository
@@ -101,60 +101,76 @@ fun ClipboardScreen(
     val pcText by viewModel.pcClipboardText.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val tokens = GlassTheme.tokens
 
     var draftText by remember(pcText) { mutableStateOf(pcText) }
 
-    Scaffold(
-        topBar = {
-            NexusTopBar(
-                title = "Clipboard Sync",
-                onBack = onBack,
-                actions = { ConnectionStatusPill(state = connState, modifier = Modifier.padding(end = 12.dp)) },
-            )
-        },
-    ) { padding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        GlassFloatingToolbar(
+            title = "Clipboard Sync",
+            subtitle = "Explicit Zero-Background Transfer",
+            onBack = onBack,
+            actions = { GlassStatusIndicator(state = connState) },
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.SUBTLE,
+                accentGlow = tokens.warning,
+                contentPadding = PaddingValues(14.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.PrivacyTip, contentDescription = null, tint = NexusTheme.colors.warning)
+                    Icon(Icons.Default.PrivacyTip, contentDescription = null, tint = tokens.warning)
                     Text(
                         "Explicit Sync Only: Clipboard contents are never transferred in the background.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = NexusTheme.colors.warning,
+                        color = tokens.warning,
                     )
                 }
             }
 
             error?.let { NexusErrorBanner(message = it) }
             notice?.let {
-                NexusCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(it, color = NexusTheme.colors.success)
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    tier = GlassTier.SUBTLE,
+                    accentGlow = tokens.success,
+                    contentPadding = PaddingValues(12.dp),
+                ) {
+                    Text(it, color = tokens.success)
                 }
             }
 
-            OutlinedTextField(
-                value = draftText,
-                onValueChange = { draftText = it },
-                label = { Text("Clipboard Text Buffer (Max 64 KB)") },
+            GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-            )
+                tier = GlassTier.PRIMARY,
+            ) {
+                OutlinedTextField(
+                    value = draftText,
+                    onValueChange = { draftText = it },
+                    label = { Text("Clipboard Text Buffer (Max 64 KB)") },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
+                GlassButton(
                     onClick = { viewModel.pullFromPc() },
+                    variant = GlassButtonVariant.OUTLINE,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text("Pull from PC")
                 }
-                Button(
+                GlassButton(
                     onClick = { viewModel.pushToPc(draftText) },
                     modifier = Modifier.weight(1f),
                 ) {
@@ -163,20 +179,22 @@ fun ClipboardScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
+                GlassButton(
                     onClick = {
                         val local = clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
                         draftText = local
                     },
+                    variant = GlassButtonVariant.OUTLINE,
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Default.ContentPaste, contentDescription = null)
                     Text("  Paste Phone")
                 }
-                OutlinedButton(
+                GlassButton(
                     onClick = {
                         clipboardManager.setPrimaryClip(ClipData.newPlainText("NEXUS Remote", draftText))
                     },
+                    variant = GlassButtonVariant.OUTLINE,
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null)

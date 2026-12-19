@@ -1,54 +1,84 @@
-"""About View providing version info and architectural credentials."""
+"""About NEXUS Remote Desktop Agent View."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QLabel,
-    QFrame,
-)
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from app.config import settings
+from app.ui.styles.glass_theme import GlassLevel, glass_theme
+from app.ui.widgets import GlassCard, GlassStatusIndicator
 
 
 class AboutView(QWidget):
-    """About NEXUS Remote agent."""
+    """Displays version metadata, Liquid Glass design language, and zero-trust security guarantees."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(16)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
-        title = QLabel(f"{settings.app_name} Desktop Agent")
-        title.setStyleSheet("font-size: 24px; font-weight: 800; color: #38BDF8;")
-        version = QLabel(f"Desktop Version {settings.version} (Protocol v{settings.protocol_version})")
-        version.setStyleSheet("color: #94A3B8; font-size: 14px; font-weight: 500;")
-        layout.addWidget(title)
-        layout.addWidget(version)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
 
-        card = QFrame()
-        card.setStyleSheet("background-color: #1A2433; border: 1px solid #2A3B4E; border-radius: 10px; padding: 20px;")
-        card_layout = QVBoxLayout(card)
-        card_layout.setSpacing(12)
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        layout.setContentsMargins(6, 6, 10, 16)
+        layout.setSpacing(14)
+
+        p = glass_theme.palette
+
+        hero = GlassCard(level=GlassLevel.ELEVATED, radius=20, accent_color=p.primary_accent)
+        hl = QVBoxLayout(hero)
+        hl.setContentsMargins(24, 22, 24, 22)
+        hl.setSpacing(10)
+
+        top_row = QHBoxLayout()
+        title = QLabel(f"NEXUS Remote Desktop Agent")
+        title.setStyleSheet(f"font-size: 24px; font-weight: 800; color: {p.text_primary}; background: transparent;")
+        top_row.addWidget(title)
+        top_row.addStretch()
+        top_row.addWidget(GlassStatusIndicator(f"v{settings.version} LIQUID GLASS", "info"))
+        hl.addLayout(top_row)
+
+        sub = QLabel(
+            f"Protocol v{settings.protocol_version}  •  High-Trust LAN PC Control Agent  •  "
+            "PySide6 Liquid Glass Edition"
+        )
+        sub.setStyleSheet(f"font-size: 13px; color: {p.primary_accent}; font-weight: 600; background: transparent;")
+        hl.addWidget(sub)
 
         desc = QLabel(
-            "NEXUS Remote is a Windows desktop host agent designed to grant authorized mobile devices "
-            "(specifically the upcoming NEXUS Remote Android application) authenticated remote management, "
-            "hardware telemetry, and granular input control over Windows PCs.\n\n"
-            "Key Architectural Capabilities:\n"
-            "• Local Wi-Fi & mDNS ZeroConf Service Discovery\n"
-            "• TLS 1.3 / 1.2 End-to-End WebSocket & REST Encryption\n"
-            "• Ephemeral 6-digit PIN & QR Code Device Pairing\n"
-            "• Windows Native SendInput Mouse & Keyboard Synthesis\n"
-            "• Whitelist-Enforced Sandboxed File Browser (Canonical Path Protection)\n"
-            "• 2-Step Challenge Handshake for Destructive Power Actions\n"
-            "• Top-Level Window Control & Approved Application Launcher\n"
-            "• Immutable SQLite Audit Log with DPAPI Secret Encryption"
+            "NEXUS Remote transforms your Android device into a cryptographically paired, zero-trust hardware "
+            "controller, screen viewer, media deck, and sandboxed file manager for Windows 10 and Windows 11."
         )
-        desc.setStyleSheet("color: #F8FAFC; line-height: 1.6; font-size: 13px;")
         desc.setWordWrap(True)
-        card_layout.addWidget(desc)
+        desc.setStyleSheet(f"font-size: 13px; color: {p.text_secondary}; background: transparent;")
+        hl.addWidget(desc)
+        layout.addWidget(hero)
 
-        layout.addWidget(card)
+        sec_card = GlassCard(level=GlassLevel.STANDARD, radius=18, accent_color=p.success)
+        sl = QVBoxLayout(sec_card)
+        sl.setContentsMargins(22, 18, 22, 18)
+        sl.setSpacing(8)
+        sh = QLabel("SECURITY & PRIVACY ARCHITECTURE")
+        sh.setStyleSheet(
+            f"font-size: 11px; font-weight: 700; letter-spacing: 0.9px; color: {p.success}; background: transparent;"
+        )
+        sl.addWidget(sh)
+
+        bullets = QLabel(
+            "• Explicit Windows-side approval is mandatory before pairing any mobile device.\n"
+            "• TLS 1.2+ transport with SHA-256 certificate fingerprint pinning on QR enrollment.\n"
+            "• Windows DPAPI encrypted local secrets, Argon2id session keys, and instant Emergency Cutoff.\n"
+            "• Strict sandboxed directory whitelisting — mobile clients cannot browse outside approved folders.\n"
+            "• Full persistent security and command audit logging in SQLite."
+        )
+        bullets.setWordWrap(True)
+        bullets.setStyleSheet(f"font-size: 13px; line-height: 1.5; color: {p.text_primary}; background: transparent;")
+        sl.addWidget(bullets)
+        layout.addWidget(sec_card)
+
         layout.addStretch()
+        scroll.setWidget(root)
+        outer.addWidget(scroll)

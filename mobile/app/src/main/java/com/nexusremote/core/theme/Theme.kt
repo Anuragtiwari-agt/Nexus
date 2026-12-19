@@ -1,7 +1,10 @@
 package com.nexusremote.core.theme
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -12,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -40,18 +44,18 @@ data class NexusExtendedColors(
 
 private val DarkExtendedBase = NexusExtendedColors(
     isDark = true,
-    secondaryBackground = NexusDarkSecondaryBg,
+    secondaryBackground = NexusGlassBackgroundSecondary,
     cardBackground = NexusDarkSurfaceContainer,
     elevatedSurface = NexusDarkElevatedSurface,
-    subtleDivider = Color(0xFF313E54),
-    secondaryText = NexusTextSecondary,
-    mutedText = NexusTextMuted,
-    primaryAccent = NexusAccentPrimary,
-    secondaryAccent = NexusAccentSecondary,
-    tertiaryAccent = NexusAccentTertiary,
-    success = NexusAccentSecondary,
-    warning = NexusWarning,
-    danger = NexusError,
+    subtleDivider = NexusGlassBorder,
+    secondaryText = NexusGlassTextSecondary,
+    mutedText = NexusGlassTextMuted,
+    primaryAccent = NexusGlassCyan,
+    secondaryAccent = NexusGlassMint,
+    tertiaryAccent = NexusGlassPurple,
+    success = NexusGlassSuccess,
+    warning = NexusGlassWarning,
+    danger = NexusGlassError,
 )
 
 private val LightExtendedBase = NexusExtendedColors(
@@ -73,9 +77,21 @@ private val LightExtendedBase = NexusExtendedColors(
 val LocalNexusColors = staticCompositionLocalOf { DarkExtendedBase }
 
 private fun accentColorFor(preset: AccentPreset, isDark: Boolean): Color = when (preset) {
-    AccentPreset.SKY -> if (isDark) NexusAccentPrimary else Color(0xFF0284C7)
-    AccentPreset.MINT -> if (isDark) NexusAccentSecondary else Color(0xFF059669)
-    AccentPreset.VIOLET -> if (isDark) NexusAccentTertiary else Color(0xFF7C3AED)
+    AccentPreset.SKY -> if (isDark) NexusGlassCyan else Color(0xFF0284C7)
+    AccentPreset.MINT -> if (isDark) NexusGlassMint else Color(0xFF059669)
+    AccentPreset.VIOLET -> if (isDark) NexusGlassPurple else Color(0xFF7C3AED)
+}
+
+private fun isReducedMotionEnabled(context: Context): Boolean {
+    val scale = runCatching {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }.getOrDefault(1f)
+    return scale == 0f
+}
+
+private fun isPowerSaveActive(context: Context): Boolean {
+    val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    return pm?.isPowerSaveMode == true
 }
 
 @Composable
@@ -96,6 +112,8 @@ fun NexusRemoteTheme(
     }
 
     val context = LocalContext.current
+    val reduceMotion = remember(context) { isReducedMotionEnabled(context) }
+    val lowPower = remember(context) { isPowerSaveActive(context) }
     val resolvedAccent = accentColorFor(accentPreset, useDark)
 
     val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -103,22 +121,22 @@ fun NexusRemoteTheme(
     } else if (useDark) {
         darkColorScheme(
             primary = resolvedAccent,
-            onPrimary = NexusDarkPrimaryBg,
-            secondary = NexusAccentSecondary,
-            onSecondary = NexusDarkPrimaryBg,
-            tertiary = NexusAccentTertiary,
-            onTertiary = NexusDarkPrimaryBg,
-            background = NexusDarkPrimaryBg,
-            onBackground = NexusTextPrimary,
-            surface = NexusDarkSecondaryBg,
-            onSurface = NexusTextPrimary,
+            onPrimary = NexusGlassBackgroundMain,
+            secondary = NexusGlassMint,
+            onSecondary = NexusGlassBackgroundMain,
+            tertiary = NexusGlassPurple,
+            onTertiary = NexusGlassBackgroundMain,
+            background = NexusGlassBackgroundMain,
+            onBackground = NexusGlassTextPrimary,
+            surface = NexusGlassBackgroundSecondary,
+            onSurface = NexusGlassTextPrimary,
             surfaceVariant = NexusDarkSurfaceContainer,
-            onSurfaceVariant = NexusTextSecondary,
+            onSurfaceVariant = NexusGlassTextSecondary,
             surfaceContainer = NexusDarkSurfaceContainer,
             surfaceContainerHigh = NexusDarkElevatedSurface,
-            error = NexusError,
-            onError = NexusTextPrimary,
-            outline = Color(0xFF334155),
+            error = NexusGlassError,
+            onError = NexusGlassTextPrimary,
+            outline = NexusGlassBorder,
         )
     } else {
         lightColorScheme(
@@ -142,13 +160,21 @@ fun NexusRemoteTheme(
         )
     }
 
+    val effectivePrimary = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        colorScheme.primary
+    } else {
+        resolvedAccent
+    }
+
     val extended = (if (useDark) DarkExtendedBase else LightExtendedBase).copy(
-        primaryAccent = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            colorScheme.primary
-        } else {
-            resolvedAccent
-        },
+        primaryAccent = effectivePrimary,
         hapticEnabled = hapticEnabled,
+    )
+
+    val glassTokens = (if (useDark) DarkGlassTokens else LightGlassTokens).copy(
+        primaryAccent = effectivePrimary,
+        supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !lowPower,
+        reduceMotion = reduceMotion,
     )
 
     val view = LocalView.current
@@ -164,7 +190,10 @@ fun NexusRemoteTheme(
         }
     }
 
-    CompositionLocalProvider(LocalNexusColors provides extended) {
+    CompositionLocalProvider(
+        LocalNexusColors provides extended,
+        LocalGlassTokens provides glassTokens,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = NexusTypography,

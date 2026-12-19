@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,11 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.nexusremote.BuildConfig
-import com.nexusremote.core.components.NexusCard
-import com.nexusremote.core.components.NexusTopBar
+import com.nexusremote.core.components.GlassCard
+import com.nexusremote.core.components.GlassFloatingToolbar
+import com.nexusremote.core.components.GlassTier
 import com.nexusremote.core.constants.ProtocolConstants
 import com.nexusremote.core.navigation.Screen
-import com.nexusremote.core.theme.NexusTheme
+import com.nexusremote.core.theme.GlassTheme
 
 @Composable
 fun ToolsHubScreen(
@@ -58,14 +58,16 @@ fun ToolsHubScreen(
         Triple("About", Screen.About.route, Icons.Default.Info),
     )
 
-    Scaffold(
-        topBar = { NexusTopBar(title = "Control & System Tools") },
-    ) { padding ->
+    Column(modifier = Modifier.fillMaxSize()) {
+        GlassFloatingToolbar(
+            title = "Control & System Tools",
+            subtitle = "All Remote Workstation Modules",
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -91,10 +93,16 @@ private fun ToolTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    NexusCard(modifier = modifier, onClick = onClick) {
+    val tokens = GlassTheme.tokens
+    GlassCard(
+        modifier = modifier,
+        tier = GlassTier.SECONDARY,
+        accentGlow = tokens.primaryAccent,
+        onClick = onClick,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text(label, style = MaterialTheme.typography.titleMedium)
+            Icon(icon, contentDescription = null, tint = tokens.primaryAccent)
+            Text(label, style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
         }
     }
 }
@@ -103,33 +111,45 @@ private fun ToolTile(
 fun AboutScreen(
     onBack: () -> Unit,
 ) {
-    Scaffold(
-        topBar = { NexusTopBar(title = "About NEXUS Remote", onBack = onBack) },
-    ) { padding ->
+    val tokens = GlassTheme.tokens
+    Column(modifier = Modifier.fillMaxSize()) {
+        GlassFloatingToolbar(
+            title = "About NEXUS Remote",
+            subtitle = "Architecture & Security",
+            onBack = onBack,
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
-                Text("NEXUS Remote — Android Client", style = MaterialTheme.typography.headlineMedium)
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.PRIMARY,
+                accentGlow = tokens.primaryAccent,
+            ) {
+                Text("NEXUS Remote — Android Client", style = MaterialTheme.typography.headlineMedium, color = tokens.textPrimary)
                 Spacer(modifier = Modifier.height(6.dp))
-                Text("Version: ${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodyLarge)
-                Text("Protocol Version: ${ProtocolConstants.PROTOCOL_VERSION}", style = MaterialTheme.typography.bodyMedium, color = NexusTheme.colors.secondaryText)
-                Text("Architecture: Clean Architecture + MVVM (Jetpack Compose)", style = MaterialTheme.typography.bodyMedium, color = NexusTheme.colors.secondaryText)
+                Text("Version: ${BuildConfig.VERSION_NAME} (Code ${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodyLarge, color = tokens.textPrimary)
+                Text("Protocol Version: ${ProtocolConstants.PROTOCOL_VERSION}", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
+                Text("Design System: Liquid Glass (Compose + Material 3)", style = MaterialTheme.typography.bodyMedium, color = tokens.primaryAccent)
+                Text("Architecture: Clean Architecture + MVVM (Jetpack Compose)", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
             }
 
-            NexusCard(modifier = Modifier.fillMaxWidth()) {
-                Text("DESKTOP COMPATIBILITY & ROADMAP", style = MaterialTheme.typography.labelMedium, color = NexusTheme.colors.secondaryText)
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                tier = GlassTier.SECONDARY,
+            ) {
+                Text("DESKTOP COMPATIBILITY & ROADMAP", style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     "Compatible with NEXUS Remote Windows Desktop Agent v1.0.0 / v1.1.0+ over TLS 1.3/1.2 REST & WebSocket (/ws/v1/control).\n\n" +
                         "Active Features: Local Wi-Fi mDNS discovery, 1-tap LAN PIN & QR pairing, automatic DHCP IP re-discovery, hardware telemetry, mouse/keyboard, adaptive JPEG screen stream, sandboxed files, apps, media, clipboard, and 2-step power control.\n\n" +
                         "Phase B Pending Desktop Support: WebRTC video signaling & STUN/TURN cloud internet relay.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NexusTheme.colors.secondaryText,
+                    color = tokens.textSecondary,
                 )
             }
         }

@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     """Configuration settings with environment variable override support."""
 
     app_name: str = "NEXUS Remote"
-    version: str = "1.1.1"
+    version: str = "2.0.2"
     protocol_version: str = "1.0"
 
     # Server Networking

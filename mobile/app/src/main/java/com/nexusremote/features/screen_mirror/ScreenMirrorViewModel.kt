@@ -166,4 +166,8 @@ class ScreenMirrorViewModel @Inject constructor(
         _screenshotNotice.value = null
         _error.value = null
     }
+
+    fun disconnect() {
+        sessionRepo.disconnect()
+    }
 }

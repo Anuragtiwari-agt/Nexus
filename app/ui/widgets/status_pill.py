@@ -1,19 +1,14 @@
-"""Status indicator pill widget."""
+"""Status indicator pill widget wrapping Liquid Glass GlassStatusIndicator."""
 
-from PySide6.QtWidgets import QLabel
+from app.ui.widgets.glass_components import GlassStatusIndicator
 
 
-class StatusPill(QLabel):
-    """Visual status pill badge (e.g. Online, Offline, Pending, Secure)."""
+class StatusPill(GlassStatusIndicator):
+    """Backward-compatible status pill inheriting Liquid Glass styling."""
 
     def __init__(self, text: str = "OFFLINE", status_type: str = "danger", parent=None):
-        super().__init__(text, parent)
-        self.set_status(text, status_type)
+        super().__init__(text=text, status_type=status_type, parent=parent)
 
-    def set_status(self, text: str, status_type: str) -> None:
-        """status_type can be 'success', 'danger', 'warning', 'info'."""
-        self.setText(text)
-        self.setProperty("class", f"pill-{status_type}")
-        # Force Qt stylesheet re-evaluation
-        self.style().unpolish(self)
-        self.style().polish(self)
+    @property
+    def label(self):
+        return self._label

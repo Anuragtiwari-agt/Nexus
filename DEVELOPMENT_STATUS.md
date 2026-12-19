@@ -1,83 +1,38 @@
 # NEXUS Remote — Development Status
-**Last Updated:** 2026-11-16  
-**Current Phase:** Phase 7 & 8 Completed — Verification, Documentation & Packaging  
+**Last Updated:** 2026-12-19  
+**Current Versions:** Desktop Host Agent `v2.0.2` (Liquid Glass Edition) • Mobile Companion `v2.0.0` (Android Liquid Glass APK)
 
 ---
 
 ## 1. Status Overview
 
-- **Overall Project Health:** Complete / Production-Ready
-- **Environment:** Windows 11 / 10 64-bit, Python 3.12.1, PySide6 6.12.0, FastAPI 0.163.1
-- **Automated Tests:** 43/43 Passed (100% Pass Rate)
+- **Overall Project Health:** Active / Verified (`v2.0.2` Desktop + `v2.0.0` Android)
+- **Desktop Environment:** Windows 11 / 10 64-bit, Python 3.12.1, PySide6 6.12.0, FastAPI, SQLite WAL
+- **Desktop Automated Tests:** **45/45 Passed** (`tests/ui/test_gui_state.py`, unit, security & integration suites)
 
 ---
 
-## 2. Completed Milestones & Tasks
+## 2. Desktop `v2.0.2` Liquid Glass Redesign Phases
 
-### Milestone 1: Requirements, Architecture & Specifications (Complete)
-- [x] Comprehensive requirements analysis (`PROJECT_REQUIREMENTS.md`).
-- [x] Technical feasibility matrix and Windows UIPI analysis (`TECHNICAL_FEASIBILITY.md`).
-- [x] 7-layer clean architecture specification (`SYSTEM_ARCHITECTURE.md`).
-- [x] Development roadmap and milestones (`DEVELOPMENT_ROADMAP.md`).
-- [x] SQLite schema and SQLAlchemy ORM models (`DATABASE_DESIGN.md`).
-- [x] Versioned REST & WebSocket JSON-RPC specification (`API_SPECIFICATION.md`).
-- [x] STRIDE threat model and security design (`SECURITY_DESIGN.md`).
-- [x] Comprehensive testing strategy (`TESTING_STRATEGY.md`).
-
-### Milestone 2: Scaffolding, Persistence & Security Engine (Complete)
-- [x] Virtual environment `.venv` created with pinned production dependencies (`requirements.txt`, `pyproject.toml`).
-- [x] SQLite engine with WAL mode, foreign keys, and SQLAlchemy 2.0 ORM (`app/database/`).
-- [x] Data repositories: DeviceRepository, SessionRepository, AuditRepository, SettingsRepository, DirectoryRepository.
-- [x] Windows DPAPI secret encryption/decryption (`app/security/dpapi.py`).
-- [x] Cryptographic utilities: HMAC, SHA-256 fingerprinting, PIN generator (`app/security/crypto.py`).
-- [x] Auto-generating self-signed TLS certificates with SAN extensions (`app/security/tls.py`).
-- [x] Ephemeral 180s QR/PIN pairing service and desktop approval engine (`app/security/pairing.py`).
-- [x] Granular RBAC gatekeeper (`app/security/rbac.py`).
-- [x] Token-bucket rate limiter (`app/security/rate_limiter.py`).
-- [x] Immutable security audit logger (`app/security/audit.py`).
-
-### Milestone 3: Communication Server & LAN Discovery (Complete)
-- [x] Pydantic v2 command, response, error, and event envelopes (`app/api/schemas/protocol.py`).
-- [x] Replay attack protector with 60-second sliding window (`app/core/command_dispatcher.py`).
-- [x] Thread-safe application state and telemetry store (`app/core/application_state.py`).
-- [x] Asynchronous pub/sub event bus (`app/core/event_manager.py`).
-- [x] WebSocket connection manager with authentication handshake and telemetry broadcast (`app/api/websocket.py`).
-- [x] REST endpoints: Discovery info, device pairing request and status polling, sandboxed file upload/download (`app/api/routes/`).
-- [x] Threaded Uvicorn server runner with TLS support (`app/api/server.py`).
-- [x] mDNS ZeroConf local service advertiser (`app/networking/lan_discovery.py`).
-
-### Milestone 4: Windows Integration Services — Core Batch (Complete)
-- [x] System Monitor service with non-blocking psutil polling (`app/modules/system_monitor/`).
-- [x] Remote Input service with Win32 SendInput, relative/absolute mouse, and keyboard typing (`app/modules/mouse_keyboard/`).
-- [x] Power Management service with lock, sleep, and 2-step challenge shutdown/restart (`app/modules/power_manager/`).
-- [x] Media Control service with master volume and media transport synthesis (`app/modules/media_control/`).
-
-### Milestone 5: Windows Integration Services — Extended Batch (Complete)
-- [x] Sandboxed File Manager with canonical path verification and SHA-256 integrity (`app/modules/file_manager/`).
-- [x] Application Manager with window enumeration, window controls, and approved launcher (`app/modules/app_manager/`).
-- [x] Screen Capture service with high-efficiency JPEG compression (`app/modules/screen_capture/`).
-- [x] Clipboard Synchronization service with size caps and memory fallback (`app/modules/clipboard/`).
-
-### Milestone 6: Desktop UI & System Tray Application (Complete)
-- [x] Modern SaaS dark theme QSS stylesheet with `#101722`, `#1B2735`, `#38BDF8` (`app/ui/styles/theme.py`).
-- [x] Reusable StatCard and StatusPill widgets (`app/ui/widgets/`).
-- [x] Interactive views: Dashboard, Device Pairing (with live QR/PIN), Device Management, System Monitor, File Whitelist, Running Windows, Activity Logs, Settings, About (`app/ui/views/`).
-- [x] Main window with sidebar navigation and view switcher (`app/ui/main_window.py`).
-- [x] System tray controller with notification toasts and minimize-to-tray (`app/ui/tray_manager.py`).
-- [x] Main application CLI and desktop runner (`app/main.py`).
-
-### Milestone 7: Automated Testing & Verification (Complete)
-- [x] 43 comprehensive automated tests executed with 100% pass rate (`tests/`).
-- [x] Complete test report generated (`TEST_REPORT.md`).
-
-### Milestone 8: Packaging & Documentation (Complete)
-- [x] PyInstaller specification file (`nexus_remote.spec`).
-- [x] Standalone Windows executable compiled and verified (`dist/NEXUSRemote/NEXUSRemote.exe`).
-- [x] Inno Setup 6 installer script (`installer/nexus_setup.iss`).
-- [x] Automated build PowerShell script (`scripts/build_windows.ps1`).
-- [x] Documentation suite: `README.md`, `INSTALLATION_GUIDE.md`, `USER_GUIDE.md`, `DEVELOPER_GUIDE.md`, `SECURITY_GUIDE.md`, `TROUBLESHOOTING.md`, `RELEASE_NOTES.md`.
+- [x] **Phase 1 — Architecture Inspection & Inventory:** Inspected `app/` modules, PySide6 views, FastAPI/WebSocket endpoints, `psutil` & Win32 hardware hooks (`DESKTOP_UI_ARCHITECTURE.md`).
+- [x] **Phase 2 — Backend Dependency Mapping:** Extended `ApplicationState`, `SystemMonitorService`, `ConnectionManager`, `files.py`, `ScreenCaptureService`, and `bootstrap.py` non-destructively without altering API contracts.
+- [x] **Phase 3 — Liquid Glass Design System:** Built centralized `GlassThemeManager` (`DARK_PALETTE` `#080C18`, `LIGHT_PALETTE`, 4 glass intensity levels, semantic accents, persistent SQLite `ui_preferences`) (`DESKTOP_DESIGN_SYSTEM.md`).
+- [x] **Phase 4 — Main Window & Navigation Shell:** Implemented 3-region `GlassMainWindow` (`MainWindow`) with collapsible `GlassSidebar`, `GlassTopBar`, `ContextualInspectorPanel`, `GlassNotification` toast overlay, and DWM dark title bar integration (`DESKTOP_COMPONENTS.md`).
+- [x] **Phase 5 — Dashboard & Telemetry:** Redesigned `DashboardView` (`GlassCard` hero + real hardware `GlassMetricCard`s with sparklines + active sessions + quick actions + recent activity).
+- [x] **Phase 6 — Pairing & Connected Devices:** Redesigned `PairingView` (QR card, glowing 6-digit PIN, LAN IPs, explicit approval queue) and `DevicesView` (`GlassDialog` + `GlassToggle` capability scopes & instant revocation).
+- [x] **Phase 7 — Remote Control & Screen Mirroring:** Added dedicated `RemoteControlView` (active controllers, permission/cutoff controls, disconnect) and `ScreenMirrorView` (live preview, FPS/quality sliders, resolution info).
+- [x] **Phase 8 — File Manager & Transfer Center:** Redesigned `FileManagerView` combining sandboxed folder management with live upload/download transfer history.
+- [x] **Phase 9 — Security & Network Centers:** Added `SecurityView` (TLS SHA-256 pinning status, auth failure metrics, terminate all sessions) and `NetworkView` (interfaces, LAN vs Internet probe, WebSocket endpoints).
+- [x] **Phase 10 — Settings & Windows Tray:** Rebuilt `SettingsView` into 7 persisted sections (including Live Dark/Light/Accent/Blur/Reduced-Effects) and upgraded `SystemTrayManager`.
+- [x] **Phase 11 — Visual Polish & Rendering Refinement:** Styled `QHeaderView` / `QProgressBar` consistently across themes, tuned scrollbars & card wrapping (`1360x860` verified).
+- [x] **Phase 12 — Automated & Performance Verification:** **45/45 `pytest` tests passed** (`DESKTOP_UI_TEST_REPORT.md`) + benchmarked RSS/startup/route/telemetry latency (`DESKTOP_PERFORMANCE_REPORT.md`).
+- [x] **Phase 13 — Defect Resolution:** Fixed ORM field bindings (`canonical_path`, `client_type`), JSON serialization in `SettingsView`, `StatCard` accent forwarding, and table header contrast caught during visual & live tests.
+- [x] **Phase 14 — Build & Verify Windows `v2.0.2` Binaries:** Compiled `dist\NEXUSRemote\NEXUSRemote.exe` (`11,477,083` bytes), `installer_output\NEXUS_Remote_Desktop_Setup_v2.0.2.exe` (`52,099,211` bytes), and `dist\NEXUS_Remote_Desktop_Portable_v2.0.2.exe` (`71,588,388` bytes); verified live frozen `NEXUSRemote.exe --minimized` responds HTTP `200` (`"version": "2.0.2"`) on `https://127.0.0.1:8443/api/v1/discovery/info` with zero log errors.
 
 ---
 
-## 3. Known Limitations & Future Roadmap
-- Phase B Remote Internet Access: STUN/TURN/WebRTC cloud signaling relay integration will be implemented in the mobile/cloud phase using the existing transport abstraction.
+## 3. Core Backend & Android Milestones (Preserved)
+
+- [x] SQLite WAL ORM + Windows DPAPI secrets + X.509 SHA-256 TLS pinning + 60s replay protection + 120 req/s token bucket.
+- [x] mDNS ZeroConf `_nexus-remote._tcp.` LAN discovery + 30 registered RPC handlers.
+- [x] Android Mobile Companion `v2.0.0` Liquid Glass Jetpack Compose redesign (`NEXUS_Remote_Android_v2.0.0-release.apk`).
